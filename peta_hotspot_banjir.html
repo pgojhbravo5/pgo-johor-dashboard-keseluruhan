@@ -155,8 +155,8 @@ body:not(.mode-siang) .agg.d{background:rgba(59,110,168,.92)}
 
 .leaflet-container{font-family:var(--font-main)!important}
 
-/* Hilangkan garis jahitan antara jubin peta */
-.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}
+/* Hilangkan garis jahitan antara jubin peta (hanya pada mod malam) */
+body:not(.mode-siang) .leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}
 .leaflet-tile-container img{outline:1px solid transparent}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--hud-bg)!important;color:var(--text-primary)!important;border-radius:var(--radius)!important;box-shadow:var(--shadow)!important}
 .pop{max-height:300px;overflow-y:auto;font-size:12px;min-width:230px}
@@ -193,6 +193,19 @@ dialog table{width:100%;border-collapse:collapse;font-size:.75rem}
 dialog th,dialog td{border-bottom:1px solid var(--hud-border);padding:4px 6px;text-align:left}
 dialog th{color:var(--navy);font-family:var(--font-head)}
 .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font:700 .85rem var(--font-head);color:var(--navy);text-transform:uppercase}
+
+/* Jalur Amaran MET Bergerak Johor di bawah Header */
+.jhr-ticker{position:relative;flex:none;display:flex;align-items:center;height:32px;background:var(--hud-card-bg);border-bottom:1px solid var(--hud-border);overflow:hidden;font-size:.73rem;z-index:5}
+.jhr-tbadge{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:100%;padding:0 12px;background:var(--navy);color:#fff;font:700 .66rem var(--font-head);letter-spacing:.05rem;white-space:nowrap;z-index:10;box-shadow:2px 0 6px rgba(0,0,0,.18)}
+.jhr-tbadge i{color:var(--hazard-gold)}
+.jhr-ttrack{flex:1;min-width:0;height:100%;display:flex;align-items:center;overflow:hidden;position:relative}
+.jhr-tmove{display:inline-flex;align-items:center;white-space:nowrap;padding-left:100%;color:var(--text-primary);font-weight:500;animation:jhrscroll var(--jhr-dur,75s) linear infinite;will-change:transform}
+.jhr-ticker:hover .jhr-tmove,.jhr-ticker:focus-within .jhr-tmove{animation-play-state:paused}
+.jhr-titem{display:inline-flex;align-items:center;gap:6px;margin-right:36px}
+.jhr-titem b{color:var(--navy);font-weight:700}
+@keyframes jhrscroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.jhr-tmove{animation:none;padding-left:12px;white-space:normal}}
+@media (max-width:800px){.jhr-ticker{height:30px;font-size:.68rem}.jhr-tbadge{padding:0 9px}}
 
 .footer{position:relative;flex:none;display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.5rem 1rem;background:var(--hud-bg);border-top:3px solid var(--navy);font-size:.68rem;color:var(--text-secondary)}
 .footer::before{content:'';position:absolute;top:-3px;left:50%;transform:translateX(-50%);width:80px;height:3px;background:var(--fire-red)}
@@ -239,26 +252,34 @@ dialog th{color:var(--navy);font-family:var(--font-head)}
 </head>
 <body class="mode-siang">
 
-<header class="header">
-  <div class="brand">
-    <img src="https://i.ibb.co/fGtPXjpc/500px-Logo-of-the-Malaysian-Fire-and-Rescue-Department-svg.webp" alt="Logo JBPM" />
-    <div>
-      <h1>Peta Hotspot <span>Banjir JBPM Johor</span></h1>
-      <div class="sub">Titik Lat Long Taburan Lokasi</div>
+  <header class="header">
+    <div class="brand">
+      <img src="https://i.ibb.co/fGtPXjpc/500px-Logo-of-the-Malaysian-Fire-and-Rescue-Department-svg.webp" alt="Logo JBPM" />
+      <div>
+        <h1>Peta Hotspot <span>Banjir JBPM Johor</span></h1>
+        <div class="sub">Titik Lat Long Taburan Lokasi</div>
+      </div>
     </div>
+    <div class="ctrl">
+      <a class="icon-btn menu-btn" href="index.html" aria-label="Kembali ke menu utama" title="Kembali ke menu utama"><i class="fas fa-house"></i><span>MENU UTAMA</span></a>
+      <button class="icon-btn" id="sideBtn" aria-label="Tunjuk atau sembunyi panel tapisan" aria-pressed="false"><i class="fas fa-filter"></i></button>
+      <button class="icon-btn" id="modeBtn" aria-label="Tukar mod siang malam"><i class="fas fa-sun"></i></button>
+      <button class="icon-btn" id="fsBtn" aria-label="Skrin penuh" title="Skrin penuh"><i class="fas fa-expand"></i></button>
+      <button class="icon-btn" id="refreshBtn" aria-label="Muat semula"><i class="fas fa-sync-alt"></i></button>
+    </div>
+  </header>
+  
+<!-- Jalur Amaran MET Bergerak (Johor Sahaja) di bawah Header -->
+<div class="jhr-ticker" id="jhrTicker" aria-label="Amaran cuaca MET Johor">
+  <div class="jhr-tbadge"><i class="fas fa-triangle-exclamation"></i><span>AMARAN MET JOHOR</span></div>
+  <div class="jhr-ttrack">
+    <div class="jhr-tmove" id="jhrTickerMove">Memuatkan amaran MET Johor...</div>
   </div>
-  <div class="ctrl">
-    <a class="icon-btn menu-btn" href="index.html" aria-label="Kembali ke menu utama" title="Kembali ke menu utama"><i class="fas fa-house"></i><span>MENU UTAMA</span></a>
-    <button class="icon-btn" id="sideBtn" aria-label="Tunjuk atau sembunyi panel tapisan" aria-pressed="false"><i class="fas fa-filter"></i></button>
-    <button class="icon-btn" id="modeBtn" aria-label="Tukar mod siang malam"><i class="fas fa-sun"></i></button>
-    <button class="icon-btn" id="fsBtn" aria-label="Skrin penuh" title="Skrin penuh"><i class="fas fa-expand"></i></button>
-    <button class="icon-btn" id="refreshBtn" aria-label="Muat semula"><i class="fas fa-sync-alt"></i></button>
-  </div>
-</header>
+</div>
 
-<div id="app">
-  <aside id="side">
-    <h2 class="title"><i class="fas fa-filter"></i>Tapisan Lokasi</h2>
+  <div id="app">
+    <aside id="side">
+      <h2 class="title"><i class="fas fa-filter"></i>Tapisan Lokasi</h2>
     <p class="hint">Tick tahun / daerah / mukim / kawasan / lembangan / sub / jenis untuk menapis titik di peta. Jika tiada tapisan, semua titik dipaparkan.</p>
     <p class="hint"><i class="fas fa-magnifying-glass-plus"></i> Zoom jauh = jumlah ikut daerah / kawasan jagaan balai. Zoom masuk sedikit sahaja, titik lokasi terus dipaparkan. Klik gelembung untuk zoom masuk.</p>
     <div id="msg"></div>
@@ -270,6 +291,14 @@ dialog th{color:var(--navy);font-family:var(--font-head)}
     </div>
     <div class="row">
       <button class="btn primary" id="reset"><i class="fas fa-rotate-left"></i> Kosongkan tapisan</button>
+      <button class="btn" id="exportCsvBtn"><i class="fas fa-file-csv"></i> Eksport CSV</button>
+    </div>
+    <div class="grp">
+      <h2><span><i class="fas fa-crosshairs"></i>Lompat Koordinat / Lokasi</span></h2>
+      <div style="display:flex;gap:6px">
+        <input type="search" id="jumpInput" placeholder="Cth: 1.4927, 103.7414 atau Kluang..." style="margin-bottom:0;flex:1">
+        <button class="btn" id="jumpGoBtn" type="button" title="Pergi ke lokasi"><i class="fas fa-location-arrow"></i></button>
+      </div>
     </div>
     <div class="grp">
       <h2><span><i class="fas fa-layer-group"></i>Lapisan Peta</span><small id="kmlStat"></small></h2>
@@ -579,10 +608,12 @@ function update(first) {
   const pass = (r) => GROUPS.every((g) => !S[g.k].size || S[g.k].has(r['_' + g.k]));
   curHit = act ? rows.filter(pass) : rows;
 
-  const pts = curHit.filter((r) => r._c).map((r) => r._c);
-  if (pts.length) {
-    const bd = L.latLngBounds(pts);
-    if (bd.isValid()) map.fitBounds(bd, { padding: [30, 30], maxZoom: 14 });
+  if (!first) {
+    const pts = curHit.filter((r) => r._c).map((r) => r._c);
+    if (pts.length) {
+      const bd = L.latLngBounds(pts);
+      if (bd.isValid()) map.fitBounds(bd, { padding: [30, 30], maxZoom: 14 });
+    }
   }
   render();
   $('#sSel').textContent = (act ? curHit.length : 0).toLocaleString();
@@ -1491,11 +1522,388 @@ function kmlPolys(pm) {
   $(id).onchange = (e) => (e.target.checked ? map.addLayer(g) : map.removeLayer(g));
 });
 
+/* ===== Lompat ke Koordinat atau Nama Kawasan / Balai ===== */
+function lompatLokasi() {
+  const raw = norm($('#jumpInput').value);
+  if (!raw) return;
+  const m = raw.match(/(-?\d+(?:\.\d+)?)\s*[,;\s]+\s*(-?\d+(?:\.\d+)?)/);
+  if (m) {
+    let a = parseFloat(m[1]), b = parseFloat(m[2]);
+    if (!okLat(a) && okLat(b) && okLng(a)) { const t = a; a = b; b = t; }
+    if (!isNaN(a) && !isNaN(b)) {
+      map.setView([a, b], Math.max(map.getZoom(), 15));
+      showMsg('Melompat ke koordinat ' + a.toFixed(6) + ', ' + b.toFixed(6));
+      return;
+    }
+  }
+  const q = raw.toUpperCase();
+  const hitRow = curHit.find((r) => r._c && (r._kw.includes(q) || r._mk.includes(q) || r._d.includes(q)));
+  if (hitRow) {
+    map.setView(hitRow._c, Math.max(map.getZoom(), 15));
+    showMsg('Lokasi ditemui: ' + hitRow._kw + ' (' + hitRow._d + ')');
+    return;
+  }
+  const hitBal = balaiList.find((b) => up(b.name).includes(q));
+  if (hitBal) {
+    map.setView([hitBal.lat, hitBal.lng], Math.max(map.getZoom(), 14));
+    showMsg('Balai ditemui: ' + hitBal.name);
+    return;
+  }
+  showMsg('Koordinat atau lokasi "' + raw + '" tidak dijumpai.');
+}
+$('#jumpGoBtn').onclick = lompatLokasi;
+$('#jumpInput').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); lompatLokasi(); } };
+
+/* ===== Eksport CSV Hasil Tapisan Semasa ===== */
+$('#exportCsvBtn').onclick = () => {
+  const list = curHit.length ? curHit : rows;
+  if (!list.length) { showMsg('Tiada data untuk dieksport.'); return; }
+  const headers = ['TAHUN', 'DAERAH', 'MUKIM', 'KAWASAN', 'LEMBANGAN', 'SUB', 'JENIS', 'KAWASAN_JAGAAN', 'LATITUDE', 'LONGITUDE'];
+  const csvEsc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [headers.map(csvEsc).join(',')];
+  list.forEach((r) => {
+    lines.push([
+      r._t, r._d, r._mk, r._kw, r._lb, r._sb, r._j, r._jg,
+      r._c ? r._c[0] : '', r._c ? r._c[1] : ''
+    ].map(csvEsc).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hotspot-banjir-johor-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
 showMsg('Memuat data CSV...');
 fetch(CSV_URL)
-  .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
-  .then(parse)
-  .catch(() => { showMsg('Gagal memuat CSV dari Google Sheets.'); $('#fb').style.display = 'block'; });
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(parse)
+    .catch(() => { showMsg('Gagal memuat CSV dari Google Sheets.'); $('#fb').style.display = 'block'; });
+
+  /* ===== Integrasi data.gov.my (Amaran Cuaca & Katalog Data) ===== */
+  (function () {
+    const DGM_WARN_URL = 'https://api.data.gov.my/weather/warning';
+    const DGM_CAT_BASE = 'https://api.data.gov.my/data-catalogue';
+    const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minit cache bagi patuhi had 4 req/min
+
+    function readCache(key) {
+      try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        if (!obj || Date.now() - obj.ts > CACHE_TTL_MS) return null;
+        return obj.val;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeCache(key, val) {
+      try {
+        sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), val }));
+      } catch (_) {}
+    }
+
+    async function fetchDgmJson(url, cacheKey) {
+      const cached = readCache(cacheKey);
+      if (cached) return cached;
+
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 10000);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        writeCache(cacheKey, data);
+        return data;
+      } finally {
+        clearTimeout(tid);
+      }
+    }
+
+    // 1. Semak amaran cuaca aktif dari api.data.gov.my/weather/warning
+    const ctrl = document.querySelector('.header .ctrl');
+    let warnBtn = null;
+    let johorWarnings = [];
+
+    if (ctrl) {
+      warnBtn = document.createElement('button');
+      warnBtn.type = 'button';
+      warnBtn.className = 'icon-btn menu-btn';
+      warnBtn.id = 'dgmWarnBtn';
+      warnBtn.title = 'Amaran cuaca data.gov.my (MET Malaysia)';
+      warnBtn.innerHTML = '<i class="fas fa-triangle-exclamation"></i><span>AMARAN: --</span>';
+      ctrl.prepend(warnBtn);
+
+      warnBtn.onclick = () => {
+        const dlg = document.getElementById('dlg');
+        const body = document.getElementById('dlgBody');
+        const title = dlg && dlg.querySelector('.dh span');
+        if (!dlg || !body) return;
+        if (title) title.textContent = 'Amaran Cuaca data.gov.my (Johor)';
+        body.innerHTML = johorWarnings.length
+          ? johorWarnings.map((it) =>
+              '<div style="padding:8px 0;border-bottom:1px solid var(--hud-border)">' +
+              '<b>' + esc(it.heading_bm || it.heading_en || it.title || 'Amaran Cuaca') + '</b>' +
+              '<div style="font-size:.7rem;color:var(--text-secondary);margin:2px 0">Sah: ' +
+              esc(it.valid_from || '-') + ' hingga ' + esc(it.valid_to || '-') + '</div>' +
+              '<div style="white-space:pre-line;font-size:.74rem">' + esc(it.text_bm || it.text_en || '') + '</div>' +
+              '</div>').join('')
+          : '<p class="hint">Tiada amaran cuaca khusus Johor ditemui pada masa ini.</p>';
+        dlg.showModal();
+      };
+    }
+
+    fetchDgmJson(DGM_WARN_URL, 'dgm_weather_warning')
+      .then((data) => {
+        const arr = Array.isArray(data) ? data : (data && (data.data || data.results) || []);
+        johorWarnings = arr.filter((x) => /JOHOR/i.test(JSON.stringify(x)));
+        if (warnBtn) {
+          warnBtn.querySelector('span').textContent = johorWarnings.length
+            ? 'AMARAN: ' + johorWarnings.length
+            : 'AMARAN: 0';
+          if (johorWarnings.length) warnBtn.style.borderColor = 'var(--fire-red)';
+        }
+      })
+      .catch(() => {
+        if (warnBtn) warnBtn.querySelector('span').textContent = 'AMARAN: Ralat';
+      });
+
+    // 2. Pembantu umum untuk memanggil dataset Data Catalogue mengikut ID
+    window.loadDgmCatalogue = async function (datasetId, limit = 50) {
+      if (!datasetId) return [];
+      const url = DGM_CAT_BASE + '?id=' + encodeURIComponent(datasetId) + '&limit=' + encodeURIComponent(limit);
+      const data = await fetchDgmJson(url, 'dgm_cat_' + datasetId + '_' + limit);
+      return Array.isArray(data) ? data : (data && (data.data || data.results) || []);
+    };
+  })();
+
+/* ===== Amaran MET Bergerak Negeri Johor Sahaja (Angin Kencang/Laut Bergelora & Ribut Petir) ===== */
+  (function () {
+    const WARN_URL = 'https://api.data.gov.my/weather/warning';
+    const moveEl = document.getElementById('jhrTickerMove');
+    if (!moveEl) return;
+
+    const JOHOR_KEYS = [
+      'JOHOR', 'JOHOR BAHRU', 'ISKANDAR PUTERI', 'PASIR GUDANG', 'KULAI',
+      'PONTIAN', 'KOTA TINGGI', 'PENGERANG', 'MERSING', 'KLUANG',
+      'BATU PAHAT', 'MUAR', 'SEGAMAT', 'TANGKAK', 'PERAIRAN JOHOR'
+    ];
+
+    function isJohorWarning(it) {
+      const blob = JSON.stringify(it || {}).toUpperCase();
+      return JOHOR_KEYS.some((k) => blob.includes(k));
+    }
+
+    function classifyWarning(it) {
+      const txt = up([
+        it.heading_bm, it.heading_en, it.title, it.warning_type,
+        it.type, it.category, it.text_bm, it.text_en
+      ].filter(Boolean).join(' '));
+
+      const isAnginLaut =
+        txt.includes('ANGIN KENCANG') ||
+        txt.includes('LAUT BERGELORA') ||
+        txt.includes('STRONG WIND') ||
+        txt.includes('ROUGH SEA') ||
+        txt.includes('GALE');
+
+      const isRibutPetir =
+        txt.includes('RIBUT PETIR') ||
+        txt.includes('THUNDERSTORM');
+
+      return { isAnginLaut, isRibutPetir };
+    }
+
+    function formatItemDetail(it) {
+      const tajuk = norm(it.heading_bm || it.heading_en || it.title || it.warning_type || 'Amaran Aktif');
+      const ringkas = norm(it.text_bm || it.text_en || '');
+      const sah = (it.valid_from || it.valid_to)
+        ? ' [' + norm(it.valid_from || '-') + ' – ' + norm(it.valid_to || '-') + ']'
+        : '';
+/* ===== Amaran MET Bergerak & Butang Tunggal Negeri Johor Sahaja ===== */
+(function () {
+    const WARN_URL = 'https://api.data.gov.my/weather/warning';
+    const moveEl = document.getElementById('jhrTickerMove');
+    if (!moveEl) return;
+
+    const JOHOR_KEYS = [
+      'JOHOR', 'JOHOR BAHRU', 'ISKANDAR PUTERI', 'PASIR GUDANG', 'KULAI',
+      'PONTIAN', 'KOTA TINGGI', 'PENGERANG', 'MERSING', 'KLUANG',
+      'BATU PAHAT', 'MUAR', 'SEGAMAT', 'TANGKAK', 'PERAIRAN JOHOR'
+    ];
+
+    // Elak butang duplikat jika kod pernah ditambah lebih sekali
+    document.querySelectorAll('#metWarnBtn, #dgmWarnBtn, #jhrMetSingleBtn').forEach((el) => el.remove());
+
+    const ctrl = document.querySelector('.header .ctrl');
+    let warnBtn = null;
+    let johorWarnings = [];
+
+    if (ctrl) {
+      warnBtn = document.createElement('button');
+      warnBtn.type = 'button';
+      warnBtn.className = 'icon-btn menu-btn';
+      warnBtn.id = 'jhrMetSingleBtn';
+      warnBtn.title = 'Lihat perincian amaran MET Negeri Johor';
+      warnBtn.innerHTML = '<i class="fas fa-triangle-exclamation"></i><span>MET JOHOR: --</span>';
+      ctrl.prepend(warnBtn);
+
+      warnBtn.onclick = () => {
+        const dlg = document.getElementById('dlg');
+        const body = document.getElementById('dlgBody');
+        const title = dlg && dlg.querySelector('.dh span');
+        if (!dlg || !body) return;
+        if (title) title.textContent = 'Amaran MET Aktif — Negeri Johor';
+        body.innerHTML = johorWarnings.length
+          ? johorWarnings.map((it) =>
+              '<div style="padding:8px 0;border-bottom:1px solid var(--hud-border)">' +
+              '<b>' + esc(it.heading_bm || it.heading_en || it.title || 'Amaran Cuaca') + '</b>' +
+              '<div style="font-size:.7rem;color:var(--text-secondary);margin:2px 0">Sah: ' +
+              esc(it.valid_from || '-') + ' hingga ' + esc(it.valid_to || '-') + '</div>' +
+              '<div style="white-space:pre-line;font-size:.74rem">' + esc(it.text_bm || it.text_en || '') + '</div>' +
+              '</div>').join('')
+          : '<p class="hint">TIADA amaran aktif untuk Negeri Johor buat masa ini.</p>';
+        dlg.showModal();
+      };
+    }
+
+    function isJohorWarning(it) {
+      const blob = JSON.stringify(it || {}).toUpperCase();
+      return JOHOR_KEYS.some((k) => blob.includes(k));
+    }
+
+    function classifyWarning(it) {
+      const txt = up([
+        it.heading_bm, it.heading_en, it.title, it.warning_type,
+        it.type, it.category, it.text_bm, it.text_en
+      ].filter(Boolean).join(' '));
+
+      const isAnginLaut =
+        txt.includes('ANGIN KENCANG') ||
+        txt.includes('LAUT BERGELORA') ||
+        txt.includes('STRONG WIND') ||
+        txt.includes('ROUGH SEA') ||
+        txt.includes('GALE');
+
+      const isRibutPetir =
+        txt.includes('RIBUT PETIR') ||
+        txt.includes('THUNDERSTORM');
+
+      return { isAnginLaut, isRibutPetir };
+    }
+
+    function formatFullDetail(it) {
+      const tajuk = norm(it.heading_bm || it.heading_en || it.title || it.warning_type || 'Amaran Aktif');
+      const teks = norm(it.text_bm || it.text_en || '');
+      const sah = (it.valid_from || it.valid_to)
+        ? ' [' + norm(it.valid_from || '-') + ' hingga ' + norm(it.valid_to || '-') + ']'
+        : '';
+      return tajuk + (teks ? ' — ' + teks : '') + sah;
+    }
+
+    function applyTickerSpeed() {
+      // Kira durasi berdasarkan lebar teks supaya kelajuan bacaan konsisten (~55px/saat)
+      requestAnimationFrame(() => {
+        const textWidth = moveEl.scrollWidth || 1200;
+        const seconds = Math.max(45, Math.min(240, Math.round(textWidth / 55)));
+        moveEl.style.setProperty('--jhr-dur', seconds + 's');
+      });
+    }
+
+    function buildJohorTickerHtml(list) {
+      johorWarnings = (Array.isArray(list) ? list : []).filter(isJohorWarning);
+      const anginItems = [];
+      const ributItems = [];
+
+      johorWarnings.forEach((it) => {
+        const cls = classifyWarning(it);
+        const detail = formatFullDetail(it);
+        if (cls.isAnginLaut) anginItems.push(detail);
+        if (cls.isRibutPetir) ributItems.push(detail);
+      });
+
+      if (warnBtn) {
+        warnBtn.querySelector('span').textContent = johorWarnings.length
+          ? 'MET JOHOR: ' + johorWarnings.length
+          : 'MET JOHOR: TIADA';
+        warnBtn.style.borderColor = johorWarnings.length ? 'var(--fire-red)' : 'var(--hud-border)';
+      }
+
+      const anginHtml = anginItems.length
+        ? '<span class="jhr-titem"><i class="fas fa-wind" style="color:var(--fire-red)"></i><b>AMARAN ANGIN KENCANG &amp; LAUT BERGELORA (JOHOR):</b> ' +
+          anginItems.map(esc).join(' • ') + '</span>'
+        : '<span class="jhr-titem"><i class="fas fa-wind" style="color:var(--text-secondary)"></i><b>AMARAN ANGIN KENCANG &amp; LAUT BERGELORA (JOHOR):</b> TIADA</span>';
+
+      const ributHtml = ributItems.length
+        ? '<span class="jhr-titem"><i class="fas fa-bolt" style="color:var(--fire-red)"></i><b>AMARAN RIBUT PETIR (JOHOR):</b> ' +
+          ributItems.map(esc).join(' • ') + '</span>'
+        : '<span class="jhr-titem"><i class="fas fa-bolt" style="color:var(--text-secondary)"></i><b>AMARAN RIBUT PETIR (JOHOR):</b> TIADA</span>';
+
+      return anginHtml + ributHtml;
+    }
+
+    fetch(WARN_URL, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then((data) => {
+        const arr = Array.isArray(data) ? data : (data && (data.data || data.results) || []);
+        const html = buildJohorTickerHtml(arr);
+        moveEl.innerHTML = html;
+        applyTickerSpeed();
+      })
+      .catch(() => {
+        if (warnBtn) warnBtn.querySelector('span').textContent = 'MET JOHOR: TIADA';
+        moveEl.innerHTML =
+          '<span class="jhr-titem"><i class="fas fa-wind" style="color:var(--text-secondary)"></i><b>AMARAN ANGIN KENCANG &amp; LAUT BERGELORA (JOHOR):</b> TIADA</span>' +
+          '<span class="jhr-titem"><i class="fas fa-bolt" style="color:var(--text-secondary)"></i><b>AMARAN RIBUT PETIR (JOHOR):</b> TIADA</span>';
+        applyTickerSpeed();
+      });
+  })();
+    }
+
+    function buildJohorTickerHtml(list) {
+      const johorList = (Array.isArray(list) ? list : []).filter(isJohorWarning);
+      const anginItems = [];
+      const ributItems = [];
+
+      johorList.forEach((it) => {
+        const cls = classifyWarning(it);
+        const detail = formatItemDetail(it);
+        if (cls.isAnginLaut) anginItems.push(detail);
+        if (cls.isRibutPetir) ributItems.push(detail);
+      });
+
+      const anginHtml = anginItems.length
+        ? '<span class="jhr-titem"><i class="fas fa-wind" style="color:var(--fire-red)"></i><b>AMARAN ANGIN KENCANG &amp; LAUT BERGELORA (JOHOR):</b> ' +
+          anginItems.map(esc).join(' • ') + '</span>'
+        : '<span class="jhr-titem"><i class="fas fa-wind" style="color:var(--text-secondary)"></i><b>AMARAN ANGIN KENCANG &amp; LAUT BERGELORA (JOHOR):</b> TIADA</span>';
+
+      const ributHtml = ributItems.length
+        ? '<span class="jhr-titem"><i class="fas fa-bolt" style="color:var(--fire-red)"></i><b>AMARAN RIBUT PETIR (JOHOR):</b> ' +
+          ributItems.map(esc).join(' • ') + '</span>'
+        : '<span class="jhr-titem"><i class="fas fa-bolt" style="color:var(--text-secondary)"></i><b>AMARAN RIBUT PETIR (JOHOR):</b> TIADA</span>';
+
+      return anginHtml + ributHtml;
+    }
+
+    fetch(WARN_URL, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then((data) => {
+        const arr = Array.isArray(data) ? data : (data && (data.data || data.results) || []);
+        const html = buildJohorTickerHtml(arr);
+        moveEl.innerHTML = html + html;
+      })
+      .catch(() => {
+        const fallbackHtml =
+          '<span class="jhr-titem"><i class="fas fa-wind" style="color:var(--text-secondary)"></i><b>AMARAN ANGIN KENCANG &amp; LAUT BERGELORA (JOHOR):</b> TIADA</span>' +
+          '<span class="jhr-titem"><i class="fas fa-bolt" style="color:var(--text-secondary)"></i><b>AMARAN RIBUT PETIR (JOHOR):</b> TIADA</span>';
+        moveEl.innerHTML = fallbackHtml + fallbackHtml;
+      });
+  })();
 
   (function () {
   'use strict';
@@ -1613,8 +2021,8 @@ fetch(CSV_URL)
     return true;
   }
  
-  /* ---------- Analisa ---------- */
-  async function analyse(id) {
+/* ---------- Analisa ---------- */
+async function analyseEta(id) {
     if (busy) return;
     const src = rows.find((r) => r._id === id);
     if (!src || !src._c) return;
@@ -1694,8 +2102,7 @@ fetch(CSV_URL)
       const o = shown[+el.dataset.i];
       if (o) map.setView(o.r._c, Math.max(map.getZoom(), 15));
     }));
-    setStat(shown.length + ' titik');
-    if (typeof showMsg === 'function') showMsg('ETA dikira dari "' + src._kw + '": ' + shown.length + ' titik hilir dalam ' + (win ? win + ' jam' : 'semua tempoh') + '.');
+    setStat(shown.length + ' titik (dari ' + src._kw + ')');
     busy = false;
   }
  
@@ -1709,9 +2116,9 @@ fetch(CSV_URL)
   map.on('popupopen', (e) => {
     const el = e.popup.getElement();
     if (!el) return;
-    el.querySelectorAll('.eta-btn').forEach((b) => (b.onclick = () => { map.closePopup(); analyse(+b.dataset.id); }));
+    el.querySelectorAll('.eta-btn').forEach((b) => (b.onclick = () => { map.closePopup(); analyseEta(+b.dataset.id); }));
   });
-  document.getElementById('etaClr').onclick = () => {
+    document.getElementById('etaClr').onclick = () => {
     gEta.clearLayers();
     document.getElementById('etaRes').innerHTML = '';
     setStat('');
@@ -2057,6 +2464,52 @@ fetch(CSV_URL)
     .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(parseRT)
     .catch((e) => { stat('gagal'); msg('Gagal memuat CSV RT 2026: ' + e.message); });
+})();
+/* ===== Amaran Cuaca MET Malaysia (api.data.gov.my) ===== */
+(function () {
+  const MET_URL = 'https://api.data.gov.my/weather/warning';
+  const ctrl = document.querySelector('.header .ctrl');
+  if (!ctrl) return;
+
+  const badge = document.createElement('button');
+  badge.type = 'button';
+  badge.className = 'icon-btn menu-btn';
+  badge.id = 'metWarnBtn';
+  badge.title = 'Status amaran cuaca MET Malaysia';
+  badge.innerHTML = '<i class="fas fa-cloud-bolt"></i><span>MET: --</span>';
+  ctrl.prepend(badge);
+
+  let metItems = [];
+  badge.onclick = () => {
+    const dlg = document.getElementById('dlg');
+    const body = document.getElementById('dlgBody');
+    const title = dlg.querySelector('.dh span');
+    if (!dlg || !body) return;
+    title.textContent = 'Amaran Cuaca MET Malaysia';
+    body.innerHTML = metItems.length
+      ? metItems.map((it) =>
+          '<div style="padding:8px 0;border-bottom:1px solid var(--hud-border)">' +
+          '<b>' + esc(it.heading_bm || it.heading_en || 'Amaran Cuaca') + '</b>' +
+          '<div style="font-size:.7rem;color:var(--text-secondary);margin:2px 0">Sah: ' +
+          esc(it.valid_from || '-') + ' hingga ' + esc(it.valid_to || '-') + '</div>' +
+          '<div style="white-space:pre-line;font-size:.74rem">' + esc(it.text_bm || it.text_en || '') + '</div>' +
+          '</div>').join('')
+      : '<p class="hint">Tiada rekod amaran cuaca aktif atau data sedang dimuatkan.</p>';
+    dlg.showModal();
+  };
+
+  fetch(MET_URL)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+    .then((data) => {
+      const arr = Array.isArray(data) ? data : (data.data || data.results || []);
+      const johor = arr.filter((x) => /JOHOR/i.test(JSON.stringify(x)));
+      metItems = johor.length ? johor : arr.slice(0, 10);
+      badge.querySelector('span').textContent = johor.length ? 'MET: ' + johor.length + ' AMARAN' : 'MET: TIADA AMARAN';
+      if (johor.length) badge.style.borderColor = 'var(--fire-red)';
+    })
+    .catch(() => {
+      badge.querySelector('span').textContent = 'MET: OFFLINE';
+    });
 })();
 </script>
 </body>
