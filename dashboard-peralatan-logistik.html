@@ -83,7 +83,8 @@ body:not(.mode-siang) #msg{background:rgba(217,169,105,.1); border-color:rgba(21
 
 .stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
 
-.stat .mini-row{display:flex; gap:6px; margin-top:8px}
+.stat .mini-row, .kat-card .mini-row{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.kat-card .mini-btn{padding:2px 7px; font-size:.62rem}
 .mini-btn{
   display:inline-flex; align-items:center; gap:6px; padding:3px 9px;
   font:600 .66rem var(--font-head); letter-spacing:.03rem;
@@ -145,7 +146,7 @@ body:not(.mode-siang) #msg{background:rgba(217,169,105,.1); border-color:rgba(21
 /* Gaya Kad Kategori Peralatan */
 .kat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
   gap: 8px;
 }
 .kat-card {
@@ -901,7 +902,7 @@ function renderStats(rows) {
   setStat('sRosakRec', nRosak === null ? '–' : fmt(nRosak));
   setStat('sBaikPct',  nBaik  === null ? '' : '(' + pctOf(nBaik)  + '%)');
   setStat('sRosakPct', nRosak === null ? '' : '(' + pctOf(nRosak) + '%)');
-  
+
   // jumlah unit dipindah ke tooltip
   const bBtn = document.querySelector('.mini-btn[data-card="baik"]');
   const rBtn = document.querySelector('.mini-btn[data-card="rosak"]');
@@ -936,6 +937,23 @@ function renderBars(el, entries, color) {
 function renderCharts(rows) {
   const katCol = findCol(/KATEGORI PERALATAN/) || findCol(/KATEGORI/);
   const lokCol = findCol(/LOKASI SEMASA/) || findCol(/LOKASI/);
+  const baikCol = findCol(/^BAIK$/) || findCol(/BAIK/);
+  const rosakCol = findCol(/^ROSAK$/) || findCol(/ROSAK/);
+
+  // Butang kecil Baik/Rosak untuk satu kad (kind = 'kategori' | 'lokasi')
+  const miniBtns = (kind, label, grp) => {
+    const fn = kind === 'kategori' ? 'filterByCategory' : 'filterByLocation';
+    const mk = (st, nama, col) => {
+      const n = col ? grp.filter(r => (numVal(r[col]) || 0) > 0).length : 0;
+      const pct = grp.length ? Math.round((n / grp.length) * 100) : 0;
+      const type = kind + ':' + label + '::' + st;
+      const act = dashExpandState.activeType === type ? ' active' : '';
+      return `<button type="button" class="mini-btn ${st === 'baik' ? 'good' : 'bad'}${act}" data-card="${esc(type)}"
+                onclick="event.stopPropagation(); ${fn}(decodeURIComponent('${encodeURIComponent(label)}'), '${st}')">
+                ${nama} <em>${fmt(n)}</em><small>(${pct}%)</small></button>`;
+    };
+    return '<div class="mini-row">' + mk('baik', 'Baik', baikCol) + mk('rosak', 'Rosak', rosakCol) + '</div>';
+  };
 
   // 1. Render Kategori Peralatan sebagai KAD
   const elKat = $('#chartKat');
@@ -953,12 +971,13 @@ function renderCharts(rows) {
                   <div class="kat-name">${esc(label)}</div>
                   <div class="kat-count">${fmt(val)}</div>
                   <div class="kat-pct">${pct}% dari jumlah</div>
+                  ${miniBtns('kategori', label, rows.filter(r => cellVal(r, katCol) === label))}
                 </div>`;
       }).join('') + '</div>';
     }
   }
 
-  // 2. Render Lokasi Semasa sebagai KAD (gaya sama dengan kategori)
+  // 2. Render Lokasi Semasa sebagai KAD
   const elLok = $('#chartLok');
   if (lokCol) {
     const entries = countBy(rows, lokCol);
@@ -974,6 +993,7 @@ function renderCharts(rows) {
                   <div class="kat-name">${esc(label)}</div>
                   <div class="kat-count">${fmt(val)}</div>
                   <div class="kat-pct">${pct}% dari jumlah</div>
+                  ${miniBtns('lokasi', label, rows.filter(r => cellVal(r, lokCol) === label))}
                 </div>`;
       }).join('') + '</div>';
     }
@@ -1507,14 +1527,18 @@ const dashExpandState = {
   showAll: false
 };
 
+function parseGroupType(type) {
+  const m = /^(kategori|lokasi):(.*?)(?:::(baik|rosak))?$/.exec(type || '');
+  return m ? { kind: m[1], name: m[2], status: m[3] || null } : null;
+}
+
 function getDashExpandTitle(type) {
-  if (type && type.indexOf('kategori:') === 0) {
-    return 'Kategori: ' + type.substring('kategori:'.length);
+  const g = parseGroupType(type);
+  if (g) {
+    return (g.kind === 'kategori' ? 'Kategori: ' : 'Lokasi: ') + g.name +
+           (g.status ? ' — ' + g.status.toUpperCase() : '');
   }
-  if (type && type.indexOf('lokasi:') === 0) {
-    return 'Lokasi: ' + type.substring('lokasi:'.length);
-  }
-    const map = {
+  const map = {
     'total': 'Semua Rekod Peralatan',
     'baik': 'Rekod Dengan Unit BAIK',
     'rosak': 'Rekod Dengan Unit ROSAK',
@@ -1545,18 +1569,20 @@ function getDashExpandRecords(type) {
     });
   }
 
-  if (type && type.indexOf('kategori:') === 0) {
-    const catName = type.substring('kategori:'.length);
-    const col = findCol(/KATEGORI PERALATAN/) || findCol(/KATEGORI/);
+  const g = parseGroupType(type);
+  if (g) {
+    const col = g.kind === 'kategori'
+      ? (findCol(/KATEGORI PERALATAN/) || findCol(/KATEGORI/))
+      : (findCol(/LOKASI SEMASA/) || findCol(/LOKASI/));
     if (!col) return [];
-    return DATA.filter(r => cellVal(r, col) === catName);
-  }
-
-  if (type && type.indexOf('lokasi:') === 0) {
-    const lokName = type.substring('lokasi:'.length);
-    const col = findCol(/LOKASI SEMASA/) || findCol(/LOKASI/);
-    if (!col) return [];
-    return DATA.filter(r => cellVal(r, col) === lokName);
+    let out = DATA.filter(r => cellVal(r, col) === g.name);
+    if (g.status) {
+      const sc = g.status === 'baik'
+        ? (findCol(/^BAIK$/) || findCol(/BAIK/))
+        : (findCol(/^ROSAK$/) || findCol(/ROSAK/));
+      out = sc ? out.filter(r => (numVal(r[sc]) || 0) > 0) : [];
+    }
+    return out;
   }
 
   return DATA.slice();
@@ -1754,8 +1780,8 @@ function renderDashExpand() {
   }
 }
 
-window.filterByCategory = function(categoryName) {
-  const type = 'kategori:' + categoryName;
+window.filterByCategory = function(categoryName, status) {
+  const type = 'kategori:' + categoryName + (status ? '::' + status : '');
 
   if (dashExpandState.activeType === type) {
     closeDashExpand();
@@ -1772,9 +1798,9 @@ window.filterByCategory = function(categoryName) {
   renderDashExpand();
 };
 
-window.filterByLocation = function(locationName) {
-  const type = 'lokasi:' + locationName;
-
+window.filterByLocation = function(locationName, status) {
+  const type = 'lokasi:' + locationName + (status ? '::' + status : '');
+  
   if (dashExpandState.activeType === type) {
     closeDashExpand();
     return;
