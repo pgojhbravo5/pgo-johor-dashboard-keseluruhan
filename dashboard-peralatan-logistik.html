@@ -81,7 +81,20 @@ body{
 #msg.show{display:block}
 body:not(.mode-siang) #msg{background:rgba(217,169,105,.1); border-color:rgba(217,169,105,.35); color:#d9a969}
 
-.stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.stats{display:block}
+
+.stat.stat-main{
+  display:flex; align-items:center; flex-wrap:wrap; gap:18px;
+  padding:12px 18px; border-left-width:4px;
+}
+.stat.stat-main b{
+  font-size:2.1rem; line-height:1; min-width:64px;
+  padding-right:18px; border-right:1px solid var(--hud-border);
+}
+.stat-main-info{display:flex; flex-direction:column; gap:2px}
+.stat-main-info .mini-row{margin-top:6px}
+.stat.stat-main.clickable::after{bottom:auto; top:50%; transform:translateY(-50%); right:14px}
+.stat.stat-main.clickable:hover::after{right:11px}
 
 .stat .mini-row, .kat-card .mini-row{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
 .kat-card .mini-btn{padding:2px 7px; font-size:.62rem}
@@ -549,11 +562,18 @@ body:not(.mode-siang) .dash-expand-panel { border-left-color: var(--hazard-gold)
 
     <!-- PAGE 1: DASHBOARD -->
     <div id="page-dashboard" class="view-section active">
-      <div class="stats">
-        <div class="stat clickable" data-card="total" onclick="filterByCard('total')" title="Klik untuk lihat semua data">
-          <b id="sTotal">–</b><span>Jumlah rekod peralatan</span>
-          <div class="mini-row">
-            <button type="button" class="mini-btn good" data-card="baik"
+      <section class="panel" id="panelStats">
+        <div class="panel-h">
+          <h2><i class="fas fa-gauge-high"></i>Statistik Utama</h2>
+        </div>
+        <div class="panel-b">
+          <div class="stats">
+            <div class="stat stat-main clickable" data-card="total" onclick="filterByCard('total')" title="Klik untuk lihat semua data">
+              <b id="sTotal">–</b>
+              <div class="stat-main-info">
+                <span>Jumlah rekod peralatan</span>
+                <div class="mini-row">
+                  <button type="button" class="mini-btn good" data-card="baik"
             onclick="event.stopPropagation(); filterByCard('baik')">
       Baik <em id="sBaikRec">–</em><small id="sBaikPct"></small>
     </button>
@@ -562,9 +582,11 @@ body:not(.mode-siang) .dash-expand-panel { border-left-color: var(--hazard-gold)
       Rosak <em id="sRosakRec">–</em><small id="sRosakPct"></small>
     </button>
   </div>
-        </div>
-      </div>
-
+</div>
+</div>
+</div>
+</div>
+</section>
       <div class="grid2">
         <section class="panel">
           <div class="panel-h">
@@ -609,7 +631,7 @@ body:not(.mode-siang) .dash-expand-panel { border-left-color: var(--hazard-gold)
 
 <footer class="footer">
   <span><i class="fas fa-clock"></i> Kemaskini: <span id="upd">--</span></span>
-  <span>©2026 PGO JOHOR | PB Mohamad Aidil | Hak Cipta Terpelihara</span>
+  <span>Sumber : BOKP Logistik Negeri Johor &nbsp;|&nbsp; Penerbit : PB Mohamad Aidil</span>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -1771,7 +1793,7 @@ function renderDashExpand() {
   // Kad kategori/lokasi → panel keluar di BAWAH kedua-dua panel kad.
   // Butang Jumlah/Baik/Rosak → kekal di bawah baris kad atas.
   const isBottom = /^(kategori|lokasi):/.test(type);
-  const anchor = document.querySelector(isBottom ? '#page-dashboard .grid2' : '#page-dashboard .stats');
+  const anchor = document.querySelector(isBottom ? '#page-dashboard .grid2' : '#page-dashboard #panelStats');
   if (anchor && anchor.parentNode) {
     anchor.parentNode.insertBefore(panel, anchor.nextElementSibling);
     if (isBottom && !dashExpandState.search) {
@@ -1800,7 +1822,7 @@ window.filterByCategory = function(categoryName, status) {
 
 window.filterByLocation = function(locationName, status) {
   const type = 'lokasi:' + locationName + (status ? '::' + status : '');
-  
+
   if (dashExpandState.activeType === type) {
     closeDashExpand();
     return;
