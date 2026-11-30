@@ -81,7 +81,27 @@ body{
 #msg.show{display:block}
 body:not(.mode-siang) #msg{background:rgba(217,169,105,.1); border-color:rgba(217,169,105,.35); color:#d9a969}
 
-.stats{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px}
+.stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+
+.stat .mini-row{display:flex; gap:6px; margin-top:8px}
+.mini-btn{
+  display:inline-flex; align-items:center; gap:6px; padding:3px 9px;
+  font:600 .66rem var(--font-head); letter-spacing:.03rem;
+  color:var(--text-primary); background:transparent;
+  border:1px solid var(--hud-border); border-radius:4px;
+  cursor:pointer; transition:background .15s, border-color .15s;
+}
+.mini-btn::before{                       /* penanda kecil, warna lembut */
+  content:''; width:6px; height:6px; border-radius:50%; background:#6b8f77;
+}
+.mini-btn.bad::before{background:#a86a6a}
+.mini-btn em{font-style:normal; font-weight:700}
+.mini-btn small{font-size:.6rem; font-weight:500; color:var(--text-secondary)}
+.mini-btn:hover{border-color:var(--border-strong); background:rgba(0,0,0,.03)}
+.mini-btn.active{background:var(--navy); border-color:var(--navy); color:#fff}
+.mini-btn.active small{color:rgba(255,255,255,.75)}
+.mini-btn.active::before{background:#fff}
+
 .stat{
   background:var(--hud-card-bg); border:1px solid var(--hud-border); border-left:3px solid var(--navy);
   border-radius:var(--radius); padding:9px 10px; box-shadow:var(--shadow-sm);
@@ -531,18 +551,16 @@ body:not(.mode-siang) .dash-expand-panel { border-left-color: var(--hazard-gold)
       <div class="stats">
         <div class="stat clickable" data-card="total" onclick="filterByCard('total')" title="Klik untuk lihat semua data">
           <b id="sTotal">–</b><span>Jumlah rekod peralatan</span>
-        </div>
-        <div class="stat good clickable" data-card="baik" onclick="filterByCard('baik')" title="Klik untuk lihat data BAIK">
-          <b id="sBaik">–</b><span>Jumlah unit BAIK</span>
-        </div>
-        <div class="stat bad clickable" data-card="rosak" onclick="filterByCard('rosak')" title="Klik untuk lihat data ROSAK">
-          <b id="sRosak">–</b><span>Jumlah unit ROSAK</span>
-        </div>
-        <div class="stat gold clickable" data-card="kategori" onclick="filterByCard('kategori')" title="Klik untuk lihat data mengikut kategori">
-          <b id="sKat">–</b><span>Kategori peralatan</span>
-        </div>
-        <div class="stat clickable" data-card="lokasi" onclick="filterByCard('lokasi')" title="Klik untuk lihat data mengikut lokasi">
-          <b id="sLok">–</b><span>Lokasi semasa</span>
+          <div class="mini-row">
+            <button type="button" class="mini-btn good" data-card="baik"
+            onclick="event.stopPropagation(); filterByCard('baik')">
+      Baik <em id="sBaikRec">–</em><small id="sBaikPct"></small>
+    </button>
+    <button type="button" class="mini-btn bad" data-card="rosak"
+            onclick="event.stopPropagation(); filterByCard('rosak')">
+      Rosak <em id="sRosakRec">–</em><small id="sRosakPct"></small>
+    </button>
+  </div>
         </div>
       </div>
 
@@ -873,10 +891,24 @@ function renderStats(rows) {
   const lokCol = findCol(/LOKASI SEMASA/) || findCol(/LOKASI/);
 
   setStat('sTotal', fmt(rows.length));
-  setStat('sBaik', baikCol ? fmt(sumCol(rows, baikCol)) : '–');
-  setStat('sRosak', rosakCol ? fmt(sumCol(rows, rosakCol)) : '–');
-  setStat('sKat', katCol ? fmt(uniqueCount(rows, katCol)) : '–');
-  setStat('sLok', lokCol ? fmt(uniqueCount(rows, lokCol)) : '–');
+
+  const recCount = (col) => rows.filter(r => (numVal(r[col]) || 0) > 0).length;
+  const pctOf = (n) => rows.length ? Math.round((n / rows.length) * 100) : 0;
+  const nBaik  = baikCol  ? recCount(baikCol)  : null;
+  const nRosak = rosakCol ? recCount(rosakCol) : null;
+
+  setStat('sBaikRec',  nBaik  === null ? '–' : fmt(nBaik));
+  setStat('sRosakRec', nRosak === null ? '–' : fmt(nRosak));
+  setStat('sBaikPct',  nBaik  === null ? '' : '(' + pctOf(nBaik)  + '%)');
+  setStat('sRosakPct', nRosak === null ? '' : '(' + pctOf(nRosak) + '%)');
+  
+  // jumlah unit dipindah ke tooltip
+  const bBtn = document.querySelector('.mini-btn[data-card="baik"]');
+  const rBtn = document.querySelector('.mini-btn[data-card="rosak"]');
+  if (bBtn && baikCol)  bBtn.title = 'Jumlah unit BAIK: ' + fmt(sumCol(rows, baikCol));
+  if (rBtn && rosakCol) rBtn.title = 'Jumlah unit ROSAK: ' + fmt(sumCol(rows, rosakCol));
+
+  syncMiniActive();
 }
 
 /* ===== Carta bar mudah ===== */
@@ -926,8 +958,26 @@ function renderCharts(rows) {
     }
   }
 
-  // 2. Render Lokasi Semasa kekal sebagai Bar Chart
-  renderBars($('#chartLok'), countBy(rows, lokCol), 'var(--hazard-gold)');
+  // 2. Render Lokasi Semasa sebagai KAD (gaya sama dengan kategori)
+  const elLok = $('#chartLok');
+  if (lokCol) {
+    const entries = countBy(rows, lokCol);
+    const total = rows.length;
+
+    if (!entries.length) {
+      elLok.innerHTML = '<p class="hint">Tiada data untuk dipaparkan.</p>';
+    } else {
+      elLok.innerHTML = '<div class="kat-grid">' + entries.map(([label, val]) => {
+        const pct = total ? Math.round((val / total) * 100) : 0;
+        const isActive = dashExpandState.activeType === 'lokasi:' + label;
+        return `<div class="kat-card${isActive ? ' active' : ''}" onclick="filterByLocation(decodeURIComponent('${encodeURIComponent(label)}'))" title="Klik untuk tapis: ${esc(label)}">
+                  <div class="kat-name">${esc(label)}</div>
+                  <div class="kat-count">${fmt(val)}</div>
+                  <div class="kat-pct">${pct}% dari jumlah</div>
+                </div>`;
+      }).join('') + '</div>';
+    }
+  }
 }
 
 /* ===== Jadual dengan tapisan kolum (Checkbox Popup) ===== */
@@ -1461,7 +1511,10 @@ function getDashExpandTitle(type) {
   if (type && type.indexOf('kategori:') === 0) {
     return 'Kategori: ' + type.substring('kategori:'.length);
   }
-  const map = {
+  if (type && type.indexOf('lokasi:') === 0) {
+    return 'Lokasi: ' + type.substring('lokasi:'.length);
+  }
+    const map = {
     'total': 'Semua Rekod Peralatan',
     'baik': 'Rekod Dengan Unit BAIK',
     'rosak': 'Rekod Dengan Unit ROSAK',
@@ -1499,16 +1552,29 @@ function getDashExpandRecords(type) {
     return DATA.filter(r => cellVal(r, col) === catName);
   }
 
+  if (type && type.indexOf('lokasi:') === 0) {
+    const lokName = type.substring('lokasi:'.length);
+    const col = findCol(/LOKASI SEMASA/) || findCol(/LOKASI/);
+    if (!col) return [];
+    return DATA.filter(r => cellVal(r, col) === lokName);
+  }
+
   return DATA.slice();
 }
 
+function syncMiniActive() {
+  document.querySelectorAll('.mini-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.card === dashExpandState.activeType));
+}
+
 function closeDashExpand() {
-  const wasKat = dashExpandState.activeType && dashExpandState.activeType.indexOf('kategori:') === 0;
+  const wasKat = dashExpandState.activeType && /^(kategori|lokasi):/.test(dashExpandState.activeType);
   dashExpandState.activeType = null;
   dashExpandState.search = '';
   dashExpandState.showAll = false;
 
   document.querySelectorAll('.stat.clickable').forEach(el => el.classList.remove('active'));
+  syncMiniActive();
   if (wasKat) {
     try { renderCharts(lastFiltered); } catch (e) {}
   }
@@ -1536,6 +1602,7 @@ function filterByCard(type) {
 }
 
 function renderDashExpand() {
+  syncMiniActive();
   const existing = document.getElementById('dashExpandPanel');
   if (existing) existing.remove();
 
@@ -1675,14 +1742,38 @@ function renderDashExpand() {
 
   panel.appendChild(foot);
 
-  const statsEl = document.querySelector('#page-dashboard .stats');
-  if (statsEl && statsEl.parentNode) {
-    statsEl.parentNode.insertBefore(panel, statsEl.nextElementSibling);
+  // Kad kategori/lokasi → panel keluar di BAWAH kedua-dua panel kad.
+  // Butang Jumlah/Baik/Rosak → kekal di bawah baris kad atas.
+  const isBottom = /^(kategori|lokasi):/.test(type);
+  const anchor = document.querySelector(isBottom ? '#page-dashboard .grid2' : '#page-dashboard .stats');
+  if (anchor && anchor.parentNode) {
+    anchor.parentNode.insertBefore(panel, anchor.nextElementSibling);
+    if (isBottom && !dashExpandState.search) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
 }
 
 window.filterByCategory = function(categoryName) {
   const type = 'kategori:' + categoryName;
+
+  if (dashExpandState.activeType === type) {
+    closeDashExpand();
+    return;
+  }
+
+  dashExpandState.activeType = type;
+  dashExpandState.search = '';
+  dashExpandState.showAll = false;
+
+  document.querySelectorAll('.stat.clickable').forEach(el => el.classList.remove('active'));
+  try { renderCharts(lastFiltered); } catch (e) {}
+
+  renderDashExpand();
+};
+
+window.filterByLocation = function(locationName) {
+  const type = 'lokasi:' + locationName;
 
   if (dashExpandState.activeType === type) {
     closeDashExpand();
