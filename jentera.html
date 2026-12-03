@@ -4927,5 +4927,117 @@
         };
       })();
     </script>
+    <style>
+      #aiContent{flex:1;min-height:0}
+      #aiJawab{display:none;max-height:30vh;overflow-y:auto;padding:8px 10px;font-size:11px;border-top:1px solid var(--border-color)}
+      #aiBorang{display:flex;gap:6px;padding:8px;border-top:1px solid var(--border-color)}
+      #aiInput{flex:1;min-width:0;font-size:16px;padding:6px 8px;border-radius:6px;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border-color);outline:none}
+      #aiInput:focus{border-color:#7c3aed}
+      #aiHantar{width:38px;border-radius:6px;background:#7c3aed;color:#fff}
+    </style>
+    <script>
+    (function () {
+      const panel = document.getElementById('aiPanel');
+      panel.insertAdjacentHTML('beforeend', `
+        <div id="aiJawab"></div>
+        <form id="aiBorang">
+          <input id="aiInput" placeholder="Taip arahan... (cth: rosak zon 1)" autocomplete="off">
+          <button id="aiHantar" type="submit" title="Hantar"><i class="fa-solid fa-paper-plane"></i></button>
+        </form>`);
+    
+      const input = document.getElementById('aiInput');
+      const jawab = document.getElementById('aiJawab');
+      const x = (s) => String(s || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    
+      function papar(arahan, html) {
+        jawab.innerHTML = `<div class="ai-item"><b>Arahan:</b> ${x(arahan)}</div>${html}`;
+        jawab.style.display = 'block';
+        jawab.scrollTop = 0;
+        aiLetakPanel();
+      }
+    
+      function proses(asal) {
+        let q = asal.toLowerCase().trim();
+    
+        if (/^(bantuan|help|\?)$/.test(q))
+          return 'Contoh:<br>• rosak zon 1<br>• emrs baik larkin<br>• berapa tanker rosak<br>• cari (callsign / plat)<br>• buka marin<br>• mod gelap / mod siang<br>• kemaskini, cetak, kritikal, padam';
+    
+        if (/^(kemaskini|refresh)$/.test(q)) { loadAllData(); return 'Data sedang dikemaskini.'; }
+        if (/^(cetak|print)$/.test(q)) { printDashboard(); return 'Membuka paparan cetakan.'; }
+        if (/^mod (gelap|malam|siang|cerah)$/.test(q)) {
+          const mahuSiang = /siang|cerah/.test(q);
+          if (document.body.classList.contains('light-mode') !== mahuSiang) toggleTheme();
+          return 'Mod paparan ditukar.';
+        }
+    
+        const buka = q.match(/^buka (dashboard|keseluruhan|frt|cfrt|emrs|water|tanker|lain|marin|rim|utiliti)/);
+        if (buka) {
+          const tab = { frt: 'cfrt', tanker: 'water' }[buka[1]] || buka[1];
+          switchTab(tab);
+          return `Tab ${x(buka[1].toUpperCase())} dibuka.`;
+        }
+    
+        if (!D.keseluruhan.length) return 'Data belum dimuatkan. Cuba sebentar lagi.';
+        if (q.includes('kritikal')) {
+          const k = aiData ? aiData.rosak.filter((r) => !r.ganti).map((r) => r.i) : [];
+          return senarai(k);
+        }
+    
+        let list = D.keseluruhan;
+        const tapis = (regex, fn) => {
+          if (!regex.test(q)) return false;
+          q = q.replace(regex, ' ');
+          list = list.filter(fn);
+          return true;
+        };
+        const status = (kod) => (i) => getStatusCategory(G(i, 'STATUS JENTERA')) === kod;
+    
+        let ada = false;
+        ada = tapis(/\brosak minor\b|\bminor\b/, status('RM')) || ada;
+        ada = tapis(/\brosak\b/, status('R')) || ada;
+        ada = tapis(/\bbaik\b/, status('B')) || ada;
+        ada = tapis(/\b(di)?pulang(kan)?\b/, status('D')) || ada;
+    
+        const zon = q.match(/\bzon\s*([1-4])\b/);
+        if (zon) ada = tapis(/\bzon\s*[1-4]\b/, (i) => G(i, 'ZON').toUpperCase().includes('ZON ' + zon[1])) || ada;
+    
+        [['cfrt', /\bc?frt\b/], ['emrs', /\bemrs\b/], ['water', /\b(water )?tanker\b|\bwater\b/],
+         ['marin', /\bmarin\b/], ['rim', /\brim\b/], ['utiliti', /\butiliti\b/]]
+          .forEach(([tab, regex]) => { ada = tapis(regex, (i) => i._jenisTab === tab) || ada; });
+    
+        const kata = q.replace(/\b(cari|senarai(kan)?|tunjuk(kan)?|papar(kan)?|berapa|jumlah|jentera|buah|yang|di|ada|semua|balai|status|tolong|saya|nak)\b/g, ' ')
+          .split(/\s+/).filter(Boolean);
+        if (!ada && !kata.length && !/semua|jumlah|berapa/.test(asal.toLowerCase()))
+          return 'Arahan tidak difahami. Taip <b>bantuan</b>.';
+    
+        list = list.filter((i) => {
+          const teks = ['CALLSIGN', 'PLATE', 'MODEL JENTERA', 'LOKASI SEMASA', 'PENEMPATAN ASAL', 'STATUS KEROSAKKAN']
+            .map((f) => G(i, f)).join(' ').toLowerCase();
+          return kata.every((k) => teks.includes(k));
+        });
+        return senarai(list);
+      }
+    
+      function senarai(list) {
+        const baris = list.slice(0, 30).map((i) =>
+          `<div class="ai-item"><b>${x(G(i, 'CALLSIGN') || '-')}</b> (${x(G(i, 'PLATE') || '-')})<br>
+           ${x(G(i, 'LOKASI SEMASA') || '-')} · ${x(G(i, 'STATUS JENTERA') || '-')}</div>`).join('');
+        return `<div><b>${list.length} jentera dijumpai</b>${list.length > 30 ? ' (30 pertama dipaparkan)' : ''}</div>${baris}`;
+      }
+    
+      document.getElementById('aiBorang').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const arahan = input.value.trim();
+        if (!arahan) return;
+        input.value = '';
+        if (arahan.toLowerCase() === 'padam') {
+          jawab.style.display = 'none';
+          aiLetakPanel();
+          return;
+        }
+        papar(arahan, proses(arahan));
+      });
+    })();
+    </script>
   </body>
 </html>
