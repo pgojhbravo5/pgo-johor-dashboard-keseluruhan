@@ -1015,6 +1015,26 @@
         background: #fae8ff;
         border-color: #e879f9;
       }
+
+      /* ===== AI BUBBLE ===== */
+      #aiBubble{position:fixed;right:16px;bottom:16px;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;z-index:130;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none;user-select:none}
+      #aiBubble.drag{cursor:grabbing}
+      #aiBubble .ai-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg-card)}
+      #aiPanel{position:fixed;width:min(360px,calc(100vw - 20px));max-height:70vh;display:none;flex-direction:column;z-index:131;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.5);color:var(--text-primary)}
+      #aiPanel.show{display:flex}
+      .ai-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:11px;font-weight:800;text-transform:uppercase}
+      .ai-tabs{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--border-color)}
+      .ai-tab{flex:1;font-size:10px;font-weight:700;padding:5px 2px;border-radius:4px;background:var(--bg-card-alt);color:var(--text-secondary)}
+      .ai-tab.active{background:#7c3aed;color:#fff}
+      #aiContent{overflow-y:auto;padding:10px;font-size:11px}
+      .ai-item{padding:6px 0;border-bottom:1px dashed var(--border-color);line-height:1.5}
+      .ai-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+      .ai-box{background:var(--bg-card-alt);border-radius:6px;padding:6px;text-align:center}
+      .ai-box b{display:block;font-size:16px}
+      #aiSay{position:absolute;right:0;bottom:62px;width:240px;padding:10px 12px;border-radius:10px;background:var(--bg-card);color:var(--text-primary);border:1px solid #7c3aed;box-shadow:0 6px 20px rgba(0,0,0,.4);font-size:11px;font-weight:600;line-height:1.5;display:none;text-align:left}
+      #aiSay.show{display:block}
+      #aiSay::after{content:'';position:absolute;right:20px;bottom:-7px;width:12px;height:12px;background:var(--bg-card);border-right:1px solid #7c3aed;border-bottom:1px solid #7c3aed;transform:rotate(45deg)}
+      @media print{#aiBubble,#aiPanel{display:none!important}}
     </style>
 
   </head>
@@ -1078,7 +1098,10 @@
           <button onclick="printDashboard()" id="printBtn" class="header-btn header-btn-icon bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition" title="Cetak Dashboard">
             <i class="fa-solid fa-print"></i>
           </button>
-          <a href="index.html" id="backBtn" class="header-btn" style="background:#FFD700;color:#000;border:1px solid #FFD700;" title="Kembali">
+          <button onclick="togglePanelAI()" id="aiBtn" class="header-btn bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition" title="Analisa AI">
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span class="btn-label">Analisa AI</span>
+          </button>
+                    <a href="index.html" id="backBtn" class="header-btn" style="background:#FFD700;color:#000;border:1px solid #FFD700;" title="Kembali">
             <i class="fas fa-arrow-left"></i><span class="btn-label">MENU UTAMA</span>
           </a>
         </div>
@@ -2133,7 +2156,20 @@
       </div>
     </div>
 
-    <!-- TOAST -->
+      <!-- AI BUBBLE -->
+      <div id="aiBubble" title="AI Jentera"><i class="fa-solid fa-wand-magic-sparkles"></i><span class="ai-badge" id="aiBadge">0</span><div id="aiSay"></div></div>      <div id="aiPanel">
+        <div class="ai-head"><span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Jentera</span><span><button onclick="aiUlangCakap()" title="Cakap semula" style="margin-right:10px"><i class="fa-solid fa-volume-high"></i></button><button onclick="togglePanelAI()"><i class="fa-solid fa-xmark"></i></button></span></div>
+        <div class="ai-tabs" id="aiTabs">
+          <button class="ai-tab" data-t="ai">Analisis AI</button>
+          <button class="ai-tab active" data-t="stat">Statistik</button>
+          <button class="ai-tab" data-t="rosak">Rosak</button>
+          <button class="ai-tab" data-t="kritikal">Kritikal</button>
+          <button class="ai-tab" data-t="lama">&gt;5 Hari</button>
+        </div>
+        <div id="aiContent"></div>
+      </div>
+  
+      <!-- TOAST -->
     <div id="toastNotification" class="fixed bottom-4 right-4 z-[120] bg-slate-800 border border-slate-700 text-slate-100 text-xs font-medium px-3.5 py-2.5 rounded-lg shadow-xl translate-x-full transition-transform duration-300 flex items-center gap-2">
       <span id="toastIcon"><i class="fa-solid fa-circle-info text-blue-400"></i></span>
       <span id="toastMessage">Log mesej</span>
@@ -4362,6 +4398,315 @@
 
 
       // ============================================================
+      // ANALISA AI (enjin tempatan)
+      // ============================================================
+      function analisaJentera() {
+        const pendek = (b) => b.replace('BALAI BOMBA DAN PENYELAMAT', 'BBP').replace('FIRE POST', 'FP');
+        const peta = {}, zonBalai = {};
+        Object.entries(BALAI_ZON).forEach(([z, l]) => l.forEach((b) => {
+          peta[b] = { cfrt: [], emrs: [], water: [] };
+          zonBalai[b] = z;
+        }));
+
+        const semua = getAllAssets();
+        semua.forEach((i) => {
+          if (getStatusCategory(G(i, 'STATUS JENTERA')) === 'D') return; // abaikan dipulangkan
+          const m = findMatchingBalaiInAllZones(G(i, 'LOKASI SEMASA'));
+          if (m && peta[m]) peta[m][i._j].push(i);
+        });
+
+        const tiadaLangsung = [], tiadaFRT = [], tiadaBoleh = [];
+        Object.entries(peta).forEach(([b, v]) => {
+          const jum = v.cfrt.length + v.emrs.length + v.water.length;
+          const nama = `${pendek(b)} (${zonBalai[b]})`;
+          if (jum === 0) { tiadaLangsung.push(nama); return; }
+          if (v.cfrt.length === 0) tiadaFRT.push(nama);
+          const boleh = [...v.cfrt, ...v.emrs, ...v.water].some((i) => {
+            const c = getStatusCategory(G(i, 'STATUS JENTERA'));
+            return c === 'B' || c === 'RM';
+          });
+          if (!boleh) tiadaBoleh.push(nama);
+        });
+
+        const rosak = semua.filter((i) => getStatusCategory(G(i, 'STATUS JENTERA')) === 'R');
+        const ikutModel = {}, ikutZon = {};
+        rosak.forEach((i) => {
+          const m = (G(i, 'MODEL JENTERA') || 'TIADA MODEL').toUpperCase();
+          const z = (G(i, 'ZON') || 'TIADA ZON').toUpperCase();
+          ikutModel[m] = (ikutModel[m] || 0) + 1;
+          ikutZon[z] = (ikutZon[z] || 0) + 1;
+        });
+        const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+        return { jumlah: semua.length, rosak, tiadaLangsung, tiadaFRT, tiadaBoleh,
+                 topModel: top(ikutModel), topZon: top(ikutZon) };
+      }
+
+      function bukaAnalisaAI() {
+        const r = analisaJentera();
+        const senarai = (a) => a.length
+          ? '<ul class="list-disc ml-5 space-y-0.5">' + a.map((x) => `<li>${x}</li>`).join('') + '</ul>'
+          : '<div class="text-emerald-400">Tiada masalah dikesan.</div>';
+        const tajuk = (t, n, w) => `<div class="font-bold text-${w}-400 mb-1">${t} (${n})</div>`;
+
+        const barisRosak = r.rosak.slice(0, 15).map((i) =>
+          `<li><b>${(G(i, 'CALLSIGN') || '-').toUpperCase()}</b> (${G(i, 'PLATE') || '-'}) - ${G(i, 'LOKASI SEMASA') || '-'}: ${G(i, 'STATUS KEROSAKKAN') || 'tiada catatan'}</li>`
+        ).join('');
+
+        document.getElementById('aiBody').innerHTML = `
+          <div>Jumlah jentera dianalisa: <b>${r.jumlah}</b> | Rosak: <b>${r.rosak.length}</b></div>
+          <div>${tajuk('Balai TIADA jentera langsung', r.tiadaLangsung.length, 'red')}${senarai(r.tiadaLangsung)}</div>
+          <div>${tajuk('Balai tiada FRT', r.tiadaFRT.length, 'amber')}${senarai(r.tiadaFRT)}</div>
+          <div>${tajuk('Balai ada jentera tetapi tiada yang boleh beroperasi', r.tiadaBoleh.length, 'red')}${senarai(r.tiadaBoleh)}</div>
+          <div>${tajuk('Corak kerosakan', r.rosak.length, 'blue')}
+            <div>Model paling banyak rosak: ${r.topModel.map((x) => `${x[0]} (${x[1]})`).join(', ') || '-'}</div>
+            <div>Zon paling terjejas: ${r.topZon.map((x) => `${x[0]} (${x[1]})`).join(', ') || '-'}</div>
+          </div>
+          <div>${tajuk('Senarai jentera rosak (maks 15)', r.rosak.length, 'red')}<ul class="list-disc ml-5 space-y-0.5">${barisRosak || '<li>Tiada</li>'}</ul></div>`;
+        document.getElementById('aiOverlay').classList.add('show');
+      }
+
+      function tutupAnalisaAI() {
+        document.getElementById('aiOverlay').classList.remove('show');
+      }
+
+      // ============================================================
+      // AI BUBBLE
+      // ============================================================
+      let aiTab = 'stat', aiData = null, aiAutoBuka = false;
+      const AI_HARI_HAD = 5;
+
+      function aiBacaTarikh(i) {
+        const parse = (s) => {
+          const m = String(s || '').match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+          if (!m) return null;
+          let y = +m[3]; if (y < 100) y += 2000;
+          const d = new Date(y, +m[2] - 1, +m[1]);
+          return isNaN(d) ? null : d;
+        };
+        for (const k in i) {
+          const u = k.toUpperCase();
+          if (u.includes('TARIKH') && u.includes('ROSAK')) { const d = parse(i[k]); if (d) return d; }
+        }
+        return parse(G(i, 'STATUS KEROSAKKAN'));
+      }
+
+      function aiKemaskiniMula(ids) {
+        let m = {};
+        try { m = JSON.parse(localStorage.getItem('pgoRosakMula') || '{}'); } catch (e) {}
+        const baru = {}, now = Date.now();
+        ids.forEach((id) => { baru[id] = m[id] || now; });
+        try { localStorage.setItem('pgoRosakMula', JSON.stringify(baru)); } catch (e) {}
+        return baru;
+      }
+
+      function aiKira() {
+        const semua = getAllAssets();
+        const cnt = { B: 0, RM: 0, R: 0, D: 0, U: 0 };
+        semua.forEach((i) => cnt[getStatusCategory(G(i, 'STATUS JENTERA'))]++);
+        const idOf = (i) => (G(i, 'PLATE') || G(i, 'CALLSIGN') || '').toUpperCase();
+        const rosakRaw = semua.filter((i) => getStatusCategory(G(i, 'STATUS JENTERA')) === 'R');
+        const mula = aiKemaskiniMula(rosakRaw.map(idOf));
+        const now = Date.now();
+        const rosak = rosakRaw.map((i) => {
+          let t = aiBacaTarikh(i), sumber = 'sheet';
+          if (!t) { t = new Date(mula[idOf(i)]); sumber = 'dipantau'; }
+          const hari = Math.floor((now - t.getTime()) / 86400000);
+          const balai = findMatchingBalaiInAllZones(G(i, 'LOKASI SEMASA'));
+          const ganti = balai ? semua.some((x) => x !== i && x._j === i._j &&
+            findMatchingBalaiInAllZones(G(x, 'LOKASI SEMASA')) === balai &&
+            ['B', 'RM'].includes(getStatusCategory(G(x, 'STATUS JENTERA')))) : true;
+          return { i, hari, sumber, ganti };
+        }).sort((a, b) => b.hari - a.hari);
+        return { cnt, jumlah: semua.length, rosak, tiadaLangsung: analisaJentera().tiadaLangsung };
+      }
+
+      // ============================================================
+      // ANALISIS AI SEBENAR (melalui Google Apps Script)
+      // ============================================================
+      const AI_URL = '/api/analisis';
+      let aiLLM = null, aiLLMRalat = '', aiLLMSibuk = false;
+
+      async function aiMintaAnalisis() {
+        if (!AI_URL || aiLLMSibuk) return;
+        aiLLMSibuk = true; aiLLMRalat = ''; aiRender();
+        try {
+          const res = await fetch(AI_URL, { cache: 'no-store' });
+          const j = await res.json();
+          if (j.ralat) throw new Error(j.ralat);
+          aiLLM = j;
+        } catch (e) { aiLLMRalat = e.message || String(e); }
+        aiLLMSibuk = false; aiRender(); aiLetakPanel();
+      }
+
+      function aiPaparLLM() {
+        const x = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        if (!AI_URL) return '<div>AI belum disambungkan.</div>';
+        if (aiLLMSibuk) return '<div>AI sedang menganalisis...</div>';
+        let h = aiLLMRalat ? `<div style="color:#ef4444">Analisis AI gagal: ${x(aiLLMRalat)}</div>` : '';
+        if (aiLLM) {
+          h += `<div class="ai-item">${x(aiLLM.ringkasan)}</div>`;
+          h += (Array.isArray(aiLLM.isu) ? aiLLM.isu : []).map((i) => `<div class="ai-item"><b>${x(i.tajuk)}</b><br>${x(i.huraian)}<br><b>Tindakan:</b> ${x(i.tindakan)}</div>`).join('');
+          h += `<div class="ai-item"><b>Corak:</b> ${x(aiLLM.corak)}</div>`;
+          h += `<div style="color:var(--text-secondary)">Dijana oleh ${x(aiLLM.model)}, ${x(new Date(aiLLM.masa).toLocaleString('ms-MY'))}. Sila semak sebelum bertindak.</div>`;
+        }
+        return h + '<button class="ai-tab" onclick="aiMintaAnalisis()">Muat semula analisis</button>';
+      }
+
+      function aiRender() {
+        if (!aiData) return;
+        const d = aiData, el = document.getElementById('aiContent');
+        const baris = (r) => `<div class="ai-item"><b>${(G(r.i, 'CALLSIGN') || '-').toUpperCase()}</b> <span class="plate-number">${G(r.i, 'PLATE') || '-'}</span><br>${G(r.i, 'MODEL JENTERA') || '-'} · ${G(r.i, 'LOKASI SEMASA') || '-'}<br><span style="color:var(--text-secondary)">${G(r.i, 'STATUS KEROSAKKAN') || 'tiada catatan'}</span><br><b style="color:#ef4444">${r.hari} hari rosak${r.sumber === 'dipantau' ? ' (anggaran)' : ''}</b>${r.ganti ? '' : ' · <b style="color:#f59e0b">tiada ganti di balai</b>'}</div>`;
+        const senarai = (a) => a.length ? a.map(baris).join('') : '<div class="text-emerald-400">Tiada.</div>';
+        let h = '';
+        if (aiTab === 'ai') h = aiPaparLLM();
+        else if (aiTab === 'stat') {
+          const baik = d.cnt.B + d.cnt.RM, bahagi = baik + d.cnt.R;
+          const kes = bahagi ? ((baik / bahagi) * 100).toFixed(1) : '0';
+          h = `<div class="ai-grid">
+            <div class="ai-box"><b>${d.jumlah}</b>Jumlah</div>
+            <div class="ai-box"><b style="color:#22c55e">${d.cnt.B}</b>Baik</div>
+            <div class="ai-box"><b style="color:#eab308">${d.cnt.RM}</b>Minor</div>
+            <div class="ai-box"><b style="color:#ef4444">${d.cnt.R}</b>Rosak</div>
+            <div class="ai-box"><b style="color:#3b82f6">${d.cnt.D}</b>Pulang</div>
+            <div class="ai-box"><b>${kes}%</b>Sedia</div></div>
+            <div><b>Balai tiada jentera (${d.tiadaLangsung.length})</b></div>
+            ${d.tiadaLangsung.length ? '<ul class="list-disc ml-5">' + d.tiadaLangsung.map((x) => `<li>${x}</li>`).join('') + '</ul>' : '<div class="text-emerald-400">Tiada.</div>'}
+            <div class="mt-2"><b>Ringkasan:</b> ${d.rosak.length} rosak, ${d.rosak.filter((r) => !r.ganti).length} kritikal, ${d.rosak.filter((r) => r.hari > AI_HARI_HAD).length} melebihi ${AI_HARI_HAD} hari.</div>`;
+        } else if (aiTab === 'rosak') h = senarai(d.rosak);
+        else if (aiTab === 'kritikal') h = senarai(d.rosak.filter((r) => !r.ganti));
+        else h = senarai(d.rosak.filter((r) => r.hari > AI_HARI_HAD));
+        el.innerHTML = h;
+      }
+
+      function aiLetakPanel() {
+        const b = document.getElementById('aiBubble').getBoundingClientRect(), p = document.getElementById('aiPanel');
+        const pw = p.offsetWidth, ph = p.offsetHeight, m = 10;
+        const left = Math.min(Math.max(m, b.right - pw), innerWidth - pw - m);
+        let top = b.top - ph - 8;
+        if (top < m) top = Math.min(b.bottom + 8, innerHeight - ph - m);
+        p.style.left = left + 'px';
+        p.style.top = Math.max(m, top) + 'px';
+      }
+
+      function togglePanelAI() {
+        const p = document.getElementById('aiPanel');
+        p.classList.toggle('show');
+        if (p.classList.contains('show')) { aiRender(); aiLetakPanel(); }
+      }
+
+      let aiSudahBerita = false, aiTunggu = null, aiSayTimer = null;
+
+      function aiRingkasan() {
+        const d = aiData;
+        const kritikal = d.rosak.filter((r) => !r.ganti).length;
+        const lama = d.rosak.filter((r) => r.hari > AI_HARI_HAD).length;
+        const kosong = d.tiadaLangsung.map((x) =>
+          x.replace(/\s*\(.*\)/, '').replace(/^BBP\s*/, '').replace(/\bFP\b/, 'Fire Post'));
+          let t = `Terdapat ${d.rosak.length} buah jentera rosak daripada ${d.jumlah} buah. ${kritikal} buah berstatus kritikal, dan ${lama} buah telah rosak melebihi ${AI_HARI_HAD} hari.`;
+        t += kosong.length ? ` Balai yang tiada jentera ialah ${kosong.join(', ')}.` : ' Semua balai mempunyai jentera.';
+        return t;
+      }
+
+      let aiSuara = null, aiAmaranSuara = false;
+
+      function aiPilihSuara() {
+        const vs = speechSynthesis.getVoices();
+        const n = (x) => x.lang.replace('_', '-').toLowerCase();
+        aiSuara = vs.find((x) => n(x) === 'ms-my') ||
+                  vs.find((x) => n(x).startsWith('ms')) || null;
+        return aiSuara;
+      }
+      if ('speechSynthesis' in window) {
+        speechSynthesis.onvoiceschanged = aiPilihSuara;
+        aiPilihSuara();
+      }
+
+      function aiCakap(teks) {
+        if (!('speechSynthesis' in window)) return;
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(teks);
+        u.lang = 'ms-MY';
+        const v = aiSuara || aiPilihSuara();
+        if (v) u.voice = v;
+        else if (!aiAmaranSuara) {
+          aiAmaranSuara = true;
+          showNotification('Suara Bahasa Melayu tiada pada peranti ini', 'warning');
+        }
+        u.rate = 0.95;
+        speechSynthesis.speak(u);
+      }
+
+      function aiUlangCakap() { if (aiData) aiCakap(aiRingkasan()); }
+
+      function aiBerita() {
+        const teks = aiRingkasan(), say = document.getElementById('aiSay');
+        say.textContent = teks;
+        say.classList.add('show');
+        clearTimeout(aiSayTimer);
+        aiSayTimer = setTimeout(() => say.classList.remove('show'), 15000);
+        if (navigator.userActivation && navigator.userActivation.hasBeenActive) aiCakap(teks);
+        else aiTunggu = teks; // tunggu sentuhan pertama
+      }
+
+      ['pointerdown', 'keydown'].forEach((ev) =>
+        document.addEventListener(ev, () => {
+          if (aiTunggu) { const t = aiTunggu; aiTunggu = null; aiCakap(t); }
+        }, { passive: true }));
+
+      function aiKemaskini() {
+        try {
+          aiData = aiKira();
+          document.getElementById('aiBadge').textContent = aiData.rosak.length;
+          aiRender();
+          if (!aiSudahBerita) { aiSudahBerita = true; aiBerita(); }
+        } catch (e) { console.warn('[AI]', e); }
+      }
+
+      document.getElementById('aiTabs').addEventListener('click', (e) => {
+        const t = e.target.closest('.ai-tab'); if (!t) return;
+        aiTab = t.dataset.t;
+        document.querySelectorAll('.ai-tab').forEach((b) => b.classList.toggle('active', b === t));
+        aiRender();
+        if (aiTab === 'ai' && !aiLLM) aiMintaAnalisis();
+      });
+
+      (function () {
+        const b = document.getElementById('aiBubble');
+        let sx, sy, ox, oy, moved = false, down = false;
+        try {
+          const p = JSON.parse(localStorage.getItem('pgoAiPos') || 'null');
+          if (p) {
+            b.style.left = Math.min(Math.max(0, p.x), innerWidth - 52) + 'px';
+            b.style.top = Math.min(Math.max(0, p.y), innerHeight - 52) + 'px';
+            b.style.right = 'auto'; b.style.bottom = 'auto';
+          }
+        } catch (e) {}
+        b.addEventListener('pointerdown', (e) => {
+          down = true; moved = false; sx = e.clientX; sy = e.clientY;
+          const r = b.getBoundingClientRect(); ox = r.left; oy = r.top;
+          b.setPointerCapture(e.pointerId);
+        });
+        b.addEventListener('pointermove', (e) => {
+          if (!down) return;
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          if (!moved && Math.hypot(dx, dy) < 5) return;
+          moved = true; b.classList.add('drag');
+          b.style.left = Math.min(Math.max(0, ox + dx), innerWidth - b.offsetWidth) + 'px';
+          b.style.top = Math.min(Math.max(0, oy + dy), innerHeight - b.offsetHeight) + 'px';
+          b.style.right = 'auto'; b.style.bottom = 'auto';
+          if (document.getElementById('aiPanel').classList.contains('show')) aiLetakPanel();
+        });
+        b.addEventListener('pointerup', () => {
+          down = false; b.classList.remove('drag');
+          if (moved) {
+            const r = b.getBoundingClientRect();
+            try { localStorage.setItem('pgoAiPos', JSON.stringify({ x: r.left, y: r.top })); } catch (e) {}
+          } else togglePanelAI();
+        });
+      })();
+
+      // ============================================================
       // LOAD ALL DATA & REFRESH
       // ============================================================
       function loadAllData() {
@@ -4380,9 +4725,10 @@
           fetchTabData('marin'),
           fetchTabData('rim'),
           fetchTabData('utiliti'),
-        ]).then(() => {
+          ]).then(() => {
           combineAllData();
           renderMainDashboard();
+          aiKemaskini();
 
           // === Hanya paksa tab DASHBOARD UTAMA pada muatan PERTAMA kali ===
           if (isInitialLoad) {
