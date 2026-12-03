@@ -5039,5 +5039,85 @@
       });
     })();
     </script>
+    <style>
+      #aiContent{flex:1;min-height:0}
+      #aiJawab{display:none;max-height:35vh;overflow-y:auto;padding:8px 10px;font-size:11px;border-top:1px solid var(--border-color)}
+      #aiBorang{display:flex;gap:6px;padding:8px;border-top:1px solid var(--border-color)}
+      #aiInput{flex:1;min-width:0;font-size:16px;padding:6px 8px;border-radius:6px;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border-color);outline:none}
+      #aiInput:focus{border-color:#7c3aed}
+      #aiHantar{width:38px;border-radius:6px;background:#7c3aed;color:#fff}
+    </style>
+    <script>
+    (function () {
+      // buang kotak taip lama jika ada
+      document.getElementById('aiJawab')?.remove();
+      document.getElementById('aiBorang')?.remove();
+    
+      document.getElementById('aiPanel').insertAdjacentHTML('beforeend', `
+        <div id="aiJawab"></div>
+        <form id="aiBorang">
+          <input id="aiInput" placeholder="Taip apa sahaja..." autocomplete="off" maxlength="2000">
+          <button id="aiHantar" type="submit" title="Hantar"><i class="fa-solid fa-paper-plane"></i></button>
+        </form>`);
+    
+      const input = document.getElementById('aiInput');
+      const butang = document.getElementById('aiHantar');
+      const jawab = document.getElementById('aiJawab');
+      let sejarah = [];
+    
+      function tambah(siapa, teks) {
+        const d = document.createElement('div');
+        d.className = 'ai-item';
+        d.style.whiteSpace = 'pre-wrap';
+        d.textContent = siapa + ': ' + teks;
+        jawab.appendChild(d);
+        jawab.style.display = 'block';
+        jawab.scrollTop = jawab.scrollHeight;
+        aiLetakPanel();
+        return d;
+      }
+    
+      function dataCSV() {
+        const medan = ['CALLSIGN', 'PLATE', 'MODEL JENTERA', 'PENEMPATAN ASAL', 'LOKASI SEMASA', 'ZON', 'STATUS JENTERA', 'STATUS KEROSAKKAN'];
+        const q = (v) => '"' + String(v || '').replace(/"/g, '""') + '"';
+        return ['JENIS,' + medan.join(',')].concat(
+          D.keseluruhan.map((i) => [getJenisValue(i, 'keseluruhan'), ...medan.map((m) => G(i, m))].map(q).join(','))
+        ).join('\n');
+      }
+    
+      document.getElementById('aiBorang').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const soalan = input.value.trim();
+        if (!soalan || butang.disabled) return;
+        const pin = sessionStorage.getItem('aiPin') || prompt('Masukkan PIN AI:');
+        if (!pin) return;
+    
+        input.value = '';
+        butang.disabled = true;
+        tambah('Anda', soalan);
+        const tunggu = tambah('AI', 'Sedang berfikir...');
+        try {
+          const r = await fetch('/api/tanya', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ soalan, pin, sejarah, data: dataCSV() }),
+          });
+          if (r.status === 404) throw new Error('Fail api/tanya.js belum dipasang');
+          const j = await r.json();
+          if (r.status === 401) sessionStorage.removeItem('aiPin');
+          if (j.ralat) throw new Error(j.ralat);
+          sessionStorage.setItem('aiPin', pin);
+          tunggu.textContent = 'AI: ' + j.jawapan;
+          sejarah.push({ role: 'user', content: soalan }, { role: 'assistant', content: j.jawapan });
+          sejarah = sejarah.slice(-6);
+        } catch (err) {
+          tunggu.textContent = 'Ralat: ' + err.message;
+        }
+        butang.disabled = false;
+        jawab.scrollTop = jawab.scrollHeight;
+        aiLetakPanel();
+      });
+    })();
+    </script>
   </body>
 </html>
