@@ -1098,6 +1098,9 @@
           <button onclick="printDashboard()" id="printBtn" class="header-btn header-btn-icon bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition" title="Cetak Dashboard">
             <i class="fa-solid fa-print"></i>
           </button>
+          <button type="button" id="bacaBtn" class="header-btn bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition" title="Baca Skrin">
+            <i class="fa-solid fa-volume-high"></i><span class="btn-label">Baca Skrin</span>
+          </button>
           <button onclick="togglePanelAI()" id="aiBtn" class="header-btn bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 transition" title="Analisa AI">
             <i class="fa-solid fa-wand-magic-sparkles"></i><span class="btn-label">Analisa AI</span>
           </button>
@@ -4851,6 +4854,78 @@
       window
       // (pendengar tema sistem dibuang — tema kini ikut pilihan pengguna 'pgoTheme')
       
-      </script> 
+    </script> 
+    <script>
+      // ============================================================
+      // BUTANG PINTAS BACA SKRIN
+      // ============================================================
+      (function () {
+        const btn = document.getElementById('bacaBtn');
+        if (!btn) return;
+        if (!('speechSynthesis' in window)) {
+          btn.onclick = () => showNotification('Pelayar ini tidak menyokong bacaan suara', 'warning');
+          return;
+        }
+
+        let sedangBaca = false, sesiBaca = 0;
+        const kemas = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+        // Hanya teks yang kelihatan pada skrin
+        function teksSkrin() {
+          const hasil = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const julat = document.createRange();
+          let n;
+          while ((n = w.nextNode())) {
+            const t = kemas(n.nodeValue), el = n.parentElement;
+            if (!t || !el || el.closest('script,style,noscript,select,#bacaBtn,#aiBubble')) continue;
+            julat.selectNodeContents(n);
+            const r = julat.getClientRects()[0];
+            if (!r || !r.width) continue;
+            const x = r.left + Math.min(r.width / 2, 20), y = r.top + r.height / 2;
+            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+            const atas = document.elementFromPoint(x, y);
+            if (!atas || !el.contains(atas)) continue;
+            hasil.push(t);
+          }
+          return hasil.join(', ');
+        }
+
+        function tetapButang(aktif) {
+          sedangBaca = aktif;
+          btn.innerHTML = aktif
+            ? '<i class="fa-solid fa-stop"></i><span class="btn-label">Henti</span>'
+            : '<i class="fa-solid fa-volume-high"></i><span class="btn-label">Baca Skrin</span>';
+          btn.title = aktif ? 'Henti bacaan' : 'Baca Skrin';
+        }
+
+        function cakap(teks, bilaSelesai) {
+          speechSynthesis.cancel();
+          // dipecahkan kepada bahagian pendek supaya suara tidak terputus
+          const bahagian = kemas(teks).match(/.{1,180}(\s|$)|.{1,180}/g) || [];
+          bahagian.forEach((p, i) => {
+            const u = new SpeechSynthesisUtterance(p);
+            u.lang = 'ms-MY';
+            const v = aiPilihSuara();
+            if (v) u.voice = v;
+            u.rate = 0.95;
+            if (i === bahagian.length - 1) u.onend = bilaSelesai;
+            u.onerror = bilaSelesai;
+            speechSynthesis.speak(u);
+          });
+        }
+
+        btn.onclick = () => {
+          const sesi = ++sesiBaca;
+          if (sedangBaca) {
+            speechSynthesis.cancel();
+            tetapButang(false);
+            return;
+          }
+          const teks = teksSkrin() || 'Tiada teks pada paparan';
+          tetapButang(true);
+          cakap(teks, () => { if (sesi === sesiBaca) tetapButang(false); });
+        };
+      })();
+    </script>
   </body>
 </html>
