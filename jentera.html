@@ -1120,6 +1120,9 @@
       <button onclick="switchTab('utiliti')" class="tab-btn tab-utiliti py-2.5 px-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
         <i class="fa-solid fa-truck-pickup"></i> UTILITI
       </button>
+      <button onclick="switchTab('changelog')" class="tab-btn tab-changelog py-2.5 px-3 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
+        <i class="fa-solid fa-clock-rotate-left"></i> LOG PERUBAHAN
+      </button>
     </nav>
 
     <!-- MAIN -->
@@ -2110,12 +2113,89 @@
              TAMAT PANDUAN WARNA BERSEPADU
         ============================================================ -->
 
-        <div id="dashStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
+<div id="dashStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
         <div id="zoneContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 items-start"></div>
+      </section>
+
+      <!-- TAB LOG PERUBAHAN (SUPABASE) -->
+      <section id="tab-changelog" class="tab-content hidden space-y-3">
+        <div class="card-bg border-custom rounded-xl p-3 space-y-3 transition-colors duration-300" style="border-width: 1px">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2" style="color: var(--text-primary)">
+                <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Log Perubahan Row & Kolum (Supabase)
+              </h3>
+              <p class="text-[11px] text-secondary-custom mt-0.5">
+                Rekod perubahan kolum terpantau, penambahan baris baharu, dan pemadaman baris daripada CSV.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="loadChangeLogs()" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg text-slate-200 transition flex items-center gap-1">
+                <i class="fa-solid fa-rotate"></i> Muat Semula Log
+              </button>
+              <button onclick="syncAllCsvToSupabase()" id="syncLogBtn" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-xs font-semibold rounded-lg text-emerald-100 transition flex items-center gap-1">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Imbas & Rekod Perubahan CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[180px]">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+              <input type="text" id="logSearchInput" placeholder="Cari Callsign, Plate, Lokasi, Zon, Kolum..."
+                     class="w-full input-bg border rounded-lg pl-8 pr-3 py-1.5 outline-none focus:border-slate-500 text-xs transition-colors duration-300"
+                     onkeyup="renderChangeLogsTable()" />
+            </div>
+
+            <select id="logKategoriFilter" onchange="loadChangeLogs()" class="input-bg border rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none">
+              <option value="">Semua Kategori</option>
+              <option value="cfrt">FRT(jentera)</option>
+              <option value="emrs">EMRS (emrs)</option>
+              <option value="water">Water Tanker (water)</option>
+              <option value="lain">Lain-Lain (lain)</option>
+              <option value="marin">Marin (marin)</option>
+              <option value="rim">RIM (rim)</option>
+              <option value="utiliti">Utiliti (utiliti)</option>
+            </select>
+
+            <select id="logActionFilter" onchange="loadChangeLogs()" class="input-bg border rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none">
+              <option value="">Semua Jenis Perubahan</option>
+              <option value="KEMASKINI_KOLUM">Kemaskini Kolum</option>
+              <option value="BARIS_BARU">Baris Baharu</option>
+              <option value="BARIS_DIPADAM">Baris Dipadam</option>
+            </select>
+
+            <input type="text" id="logColumnFilter" placeholder="Tapis nama kolum (cth: STATUS JENTERA)..."
+                   class="input-bg border rounded-lg px-2.5 py-1.5 text-xs outline-none min-w-[190px]"
+                   onkeyup="renderChangeLogsTable()" />
+          </div>
+
+          <div class="overflow-x-auto rounded-lg border-custom" style="border-width: 1px">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="table-header-bg text-secondary-custom font-semibold uppercase border-b border-custom text-[11px]">
+                <tr>
+                  <th class="p-2">Bil</th>
+                  <th class="p-2">Masa</th>
+                  <th class="p-2">Kategori</th>
+                  <th class="p-2">Callsign / Plate</th>
+                  <th class="p-2">Zon / Lokasi Semasa</th>
+                  <th class="p-2">Jenis</th>
+                  <th class="p-2">Kolum</th>
+                  <th class="p-2">Nilai Lama</th>
+                  <th class="p-2">Nilai Baharu</th>
+                </tr>
+              </thead>
+              <tbody id="changeLogTableBody" class="divide-y divide-slate-700/40 text-[11px]" style="color: var(--text-secondary)">
+                <tr><td colspan="9" class="p-3 text-center text-slate-500">Klik tab Log Perubahan untuk memuatkan rekod.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="text-[11px] text-muted-custom" id="changeLogCount">-</div>
+        </div>
       </section>
     
     </main>
-
+    
     <!-- FOOTER -->
     <footer class="mt-auto py-3 px-4 bg-slate-950/90 border-t border-slate-800/80 text-center text-slate-500 text-xs font-medium backdrop-blur select-none">
       <div class="flex items-center justify-center gap-2 tracking-wide">
@@ -4476,7 +4556,351 @@
           .forEach((el) => el.classList.add('hidden'));
         document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
         if (tab === 'dashboard') renderMainDashboard();
+        else if (tab === 'changelog') loadChangeLogs();
         else setTimeout(() => Rt(tab), 50);
+      }
+
+      // ============================================================
+      // SUPABASE CHANGE LOGS & CSV DIFF SYNC
+      // ============================================================
+      const SUPABASE_URL = 'https://crsyjqrwaaeccyxiezgw.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_U4JGr96hbnac3fVEgqxPnA_YlZB7oIW';
+
+      const MONITORED_RANGES = {
+        cfrt:    { start: 'B', end: 'Q' },
+        emrs:    { start: 'B', end: 'P' },
+        water:   { start: 'B', end: 'P' },
+        lain:    { start: 'B', end: 'Q' },
+        marin:   { start: 'B', end: 'S' },
+        rim:     { start: 'B', end: 'P' },
+        utiliti: { start: 'B', end: 'Q' },
+      };
+
+      let cachedChangeLogs = [];
+
+      function colLetterToIndex(letter) {
+        let idx = 0;
+        const clean = (letter || '').trim().toUpperCase();
+        for (let i = 0; i < clean.length; i++) {
+          idx = idx * 26 + (clean.charCodeAt(i) - 64);
+        }
+        return idx - 1;
+      }
+
+      function indexToColLetter(index) {
+        let temp = index + 1;
+        let letter = '';
+        while (temp > 0) {
+          const rem = (temp - 1) % 26;
+          letter = String.fromCharCode(65 + rem) + letter;
+          temp = Math.floor((temp - 1) / 26);
+        }
+        return letter;
+      }
+
+      function simpleHash(obj) {
+        const str = JSON.stringify(obj);
+        let hash = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          hash ^= str.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        return (hash >>> 0).toString(16);
+      }
+
+      function normalizeVal(val) {
+        return (val === null || val === undefined ? '' : String(val))
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function buildAssetKey(monitoredMap, rawRowObj) {
+        const plate = normalizeVal(
+          monitoredMap['PLATE'] || rawRowObj['PLATE'] || ''
+        ).toUpperCase();
+        const callsign = normalizeVal(
+          monitoredMap['CALLSIGN'] || rawRowObj['CALLSIGN'] || ''
+        ).toUpperCase();
+        if (plate && callsign) return `${plate}__${callsign}`;
+        if (plate) return `PLATE:${plate}`;
+        if (callsign) return `CALLSIGN:${callsign}`;
+        return `ROW:${simpleHash(monitoredMap)}`;
+      }
+
+      function extractMonitoredRow(headers, rowCells, kategori) {
+        const range = MONITORED_RANGES[kategori];
+        if (!range) return {};
+        const startIdx = colLetterToIndex(range.start);
+        const endIdx = colLetterToIndex(range.end);
+        const result = {};
+        for (let i = startIdx; i <= endIdx; i++) {
+          const colLetter = indexToColLetter(i);
+          const rawHeader = (headers[i] || '').replace(/\s+/g, ' ').trim();
+          const keyName = rawHeader || `KOLUM_${colLetter}`;
+          result[keyName] = normalizeVal(rowCells[i] ?? '');
+        }
+        return result;
+      }
+
+      async function sbFetch(path, options = {}) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+          ...options,
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            ...(options.headers || {}),
+          },
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Supabase (${res.status}): ${errText}`);
+        }
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
+      }
+
+      function generateUUID() {
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+          return crypto.randomUUID();
+        }
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          const v = c === 'x' ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
+      }
+
+      async function syncKategoriCsvToSupabase(kategori, csvText, batchId) {
+        const rows = PP(csvText);
+        if (!rows || rows.length < 2) return 0;
+
+        const headers = rows[0];
+        const dataRows = rows.slice(1);
+        const currentMap = new Map();
+
+        dataRows.forEach((cells) => {
+          if (cells.every((c) => normalizeVal(c) === '')) return;
+          const fullObj = OO(headers, [cells])[0] || {};
+          const monitored = extractMonitoredRow(headers, cells, kategori);
+          const assetKey = buildAssetKey(monitored, fullObj);
+          const rowHash = simpleHash(monitored);
+
+          currentMap.set(assetKey, {
+            kategori,
+            asset_key: assetKey,
+            callsign: normalizeVal(monitored['CALLSIGN'] || fullObj['CALLSIGN'] || '') || null,
+            plate: normalizeVal(monitored['PLATE'] || fullObj['PLATE'] || '') || null,
+            zon: normalizeVal(monitored['ZON'] || fullObj['ZON'] || '') || null,
+            lokasi_semasa:
+              normalizeVal(monitored['LOKASI SEMASA'] || fullObj['LOKASI SEMASA'] || '') || null,
+            row_data: monitored,
+            row_hash: rowHash,
+          });
+        });
+
+        const existingSnapshots = await sbFetch(
+          `jentera_snapshots?kategori=eq.${encodeURIComponent(kategori)}&select=*`
+        );
+        const prevMap = new Map();
+        (existingSnapshots || []).forEach((snap) => prevMap.set(snap.asset_key, snap));
+
+        const logsToInsert = [];
+        const snapshotsToUpsert = [];
+        const nowIso = new Date().toISOString();
+
+        currentMap.forEach((curr, assetKey) => {
+          const prev = prevMap.get(assetKey);
+          snapshotsToUpsert.push({ ...curr, updated_at: nowIso });
+
+          if (!prev) {
+            logsToInsert.push({
+              kategori,
+              asset_key: assetKey,
+              callsign: curr.callsign,
+              plate: curr.plate,
+              zon: curr.zon,
+              lokasi_semasa: curr.lokasi_semasa,
+              action_type: 'BARIS_BARU',
+              column_name: null,
+              old_value: null,
+              new_value: JSON.stringify(curr.row_data),
+              sync_batch_id: batchId,
+              changed_at: nowIso,
+            });
+          } else if (prev.row_hash !== curr.row_hash) {
+            const prevData = prev.row_data || {};
+            const currData = curr.row_data || {};
+            const allCols = new Set([...Object.keys(prevData), ...Object.keys(currData)]);
+            allCols.forEach((colName) => {
+              const oldVal = normalizeVal(prevData[colName]);
+              const newVal = normalizeVal(currData[colName]);
+              if (oldVal !== newVal) {
+                logsToInsert.push({
+                  kategori,
+                  asset_key: assetKey,
+                  callsign: curr.callsign || prev.callsign,
+                  plate: curr.plate || prev.plate,
+                  zon: curr.zon || prev.zon,
+                  lokasi_semasa: curr.lokasi_semasa || prev.lokasi_semasa,
+                  action_type: 'KEMASKINI_KOLUM',
+                  column_name: colName,
+                  old_value: oldVal,
+                  new_value: newVal,
+                  sync_batch_id: batchId,
+                  changed_at: nowIso,
+                });
+              }
+            });
+          }
+        });
+
+        const deletedIds = [];
+        prevMap.forEach((prev, assetKey) => {
+          if (!currentMap.has(assetKey)) {
+            deletedIds.push(prev.id);
+            logsToInsert.push({
+              kategori,
+              asset_key: assetKey,
+              callsign: prev.callsign,
+              plate: prev.plate,
+              zon: prev.zon,
+              lokasi_semasa: prev.lokasi_semasa,
+              action_type: 'BARIS_DIPADAM',
+              column_name: null,
+              old_value: JSON.stringify(prev.row_data || {}),
+              new_value: null,
+              sync_batch_id: batchId,
+              changed_at: nowIso,
+            });
+          }
+        });
+
+        for (let i = 0; i < logsToInsert.length; i += 200) {
+          await sbFetch('jentera_change_logs', {
+            method: 'POST',
+            body: JSON.stringify(logsToInsert.slice(i, i + 200)),
+          });
+        }
+        for (let i = 0; i < snapshotsToUpsert.length; i += 200) {
+          await sbFetch('jentera_snapshots?on_conflict=kategori,asset_key', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify(snapshotsToUpsert.slice(i, i + 200)),
+          });
+        }
+        for (let i = 0; i < deletedIds.length; i += 200) {
+          await sbFetch(`jentera_snapshots?id=in.(${deletedIds.slice(i, i + 200).join(',')})`, {
+            method: 'DELETE',
+          });
+        }
+        return logsToInsert.length;
+      }
+
+      async function syncAllCsvToSupabase() {
+        const btn = document.getElementById('syncLogBtn');
+        if (btn) btn.disabled = true;
+        showNotification('Mengimbas perubahan CSV ke Supabase...', 'info');
+        try {
+          const batchId = generateUUID();
+          const targetKategori = document.getElementById('logKategoriFilter')?.value;
+          const keys = targetKategori ? [targetKategori] : Object.keys(MONITORED_RANGES);
+          let totalLogs = 0;
+
+          for (const k of keys) {
+            const res = await fetch(U[k], { cache: 'no-store' });
+            if (res.ok) {
+              const csvText = await res.text();
+              totalLogs += await syncKategoriCsvToSupabase(k, csvText, batchId);
+            }
+          }
+          showNotification(`Selesai. ${totalLogs} log perubahan direkodkan.`, 'success');
+          await loadChangeLogs();
+        } catch (err) {
+          console.error(err);
+          showNotification(`Ralat sync: ${err.message}`, 'error');
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      async function loadChangeLogs() {
+        const tbody = document.getElementById('changeLogTableBody');
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="9" class="p-3 text-center text-slate-400">Memuatkan log dari Supabase...</td></tr>`;
+        }
+        try {
+          const kat = document.getElementById('logKategoriFilter')?.value || '';
+          const act = document.getElementById('logActionFilter')?.value || '';
+          const params = ['select=*', 'order=changed_at.desc', 'limit=300'];
+          if (kat) params.push(`kategori=eq.${encodeURIComponent(kat)}`);
+          if (act) params.push(`action_type=eq.${encodeURIComponent(act)}`);
+
+          cachedChangeLogs = (await sbFetch(`jentera_change_logs?${params.join('&')}`)) || [];
+          renderChangeLogsTable();
+        } catch (err) {
+          console.error(err);
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="9" class="p-3 text-center text-red-400">Gagal memuatkan log: ${err.message}</td></tr>`;
+          }
+        }
+      }
+
+      function renderChangeLogsTable() {
+        const tbody = document.getElementById('changeLogTableBody');
+        const countEl = document.getElementById('changeLogCount');
+        if (!tbody) return;
+
+        const q = (document.getElementById('logSearchInput')?.value || '').trim().toLowerCase();
+        const colQ = (document.getElementById('logColumnFilter')?.value || '').trim().toLowerCase();
+
+        const rows = cachedChangeLogs.filter((r) => {
+          if (colQ && !(r.column_name || '').toLowerCase().includes(colQ)) return false;
+          if (!q) return true;
+          const hay = [
+            r.kategori, r.callsign, r.plate, r.zon,
+            r.lokasi_semasa, r.column_name, r.old_value, r.new_value, r.action_type
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" class="p-3 text-center text-slate-500">Tiada log perubahan sepadan.</td></tr>`;
+          if (countEl) countEl.textContent = '0 rekod log';
+          return;
+        }
+
+        function formatLogKategori(kat) {
+          const clean = (kat || '').trim().toLowerCase();
+          if (clean === 'cfrt') return 'FRT';
+          return (kat || '-').toUpperCase();
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+          const timeStr = r.changed_at
+            ? new Date(r.changed_at).toLocaleString('ms-MY')
+            : '-';
+          const badgeCls =
+            r.action_type === 'BARIS_BARU' ? 'badge-baik' :
+            r.action_type === 'BARIS_DIPADAM' ? 'badge-rosak' : 'badge-minor';
+          const kategoriLabel = formatLogKategori(r.kategori);
+
+          return `<tr class="hover:bg-slate-700/30 transition">
+            <td class="p-2">${idx + 1}</td>
+            <td class="p-2 whitespace-nowrap">${timeStr}</td>
+            <td class="p-2 uppercase font-bold">${kategoriLabel}</td>
+            <td class="p-2"><span class="font-bold" style="color:var(--text-primary)">${r.callsign || '-'}</span> <span class="plate-number ml-1">${r.plate || '-'}</span></td>
+            <td class="p-2">${r.zon || '-'} / ${r.lokasi_semasa || '-'}</td>
+            <td class="p-2"><span class="badge-status ${badgeCls}">${r.action_type}</span></td>
+            <td class="p-2 font-semibold" style="color:var(--text-primary)">${r.column_name || '-'}</td>
+            <td class="p-2 max-w-[180px] break-words text-red-400">${r.old_value ?? '-'}</td>
+            <td class="p-2 max-w-[180px] break-words text-emerald-400">${r.new_value ?? '-'}</td>
+          </tr>`;
+        }).join('');
+
+        if (countEl) {
+          countEl.textContent = `Menunjukkan ${rows.length} daripada ${cachedChangeLogs.length} rekod log terkini`;
+        }
       }
 
       // ============================================================
@@ -4505,6 +4929,6 @@
       window
       // (pendengar tema sistem dibuang — tema kini ikut pilihan pengguna 'pgoTheme')
       
-      </script> 
-  </body>
+      </script>
+    </body>
 </html>
