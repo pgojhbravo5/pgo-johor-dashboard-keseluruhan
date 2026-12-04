@@ -4933,11 +4933,14 @@
             const s = v == null ? '' : String(v);
             return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
           };
-          const cell = (r, c) =>
-            c === 'kategori' && typeof LOG_TAB_LABEL !== 'undefined'
-              ? (LOG_TAB_LABEL[r.kategori] || r.kategori)
-              : r[c];
-
+          const cell = (r, c) => {
+            if (c === 'changed_at')
+              return r.changed_at ? new Date(r.changed_at).toLocaleString('sv-SE') : '';
+            if (c === 'kategori' && typeof LOG_TAB_LABEL !== 'undefined')
+              return LOG_TAB_LABEL[r.kategori] || r.kategori;
+            return r[c];
+          };
+          
           const csv = '\uFEFF' + [cols.join(',')]
             .concat(all.map((r) => cols.map((c) => esc(cell(r, c))).join(',')))
             .join('\r\n');
