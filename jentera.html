@@ -1184,6 +1184,9 @@
               </button>
             </div>
           </div>
+
+          <div id="logRangeInfo" class="flex flex-wrap items-center gap-1.5 text-[11px] text-secondary-custom"></div>
+
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative flex-1 min-w-[180px]">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
@@ -4583,6 +4586,22 @@
 
       let cachedChangeLogs = [];
 
+      const LOG_TAB_LABEL = {
+        cfrt: 'Jentera', emrs: 'EMRS', water: 'Water Tanker',
+        lain: 'Lain-Lain Jentera', marin: 'Marin', rim: 'RIM', utiliti: 'Utiliti',
+      };
+
+      function renderLogRangeInfo() {
+        const el = document.getElementById('logRangeInfo');
+        if (!el) return;
+        el.innerHTML =
+          '<span class="font-semibold uppercase">Julat kolum dipantau:</span>' +
+          Object.entries(MONITORED_RANGES).map(([k, r]) =>
+            `<span class="px-2 py-0.5 rounded-md border border-custom font-semibold" style="color:var(--text-primary)">${LOG_TAB_LABEL[k] || k.toUpperCase()}: ${r.start}–${r.end}</span>`
+          ).join('');
+      }
+      renderLogRangeInfo();
+      
       function colLetterToIndex(letter) {
         let idx = 0;
         const clean = (letter || '').trim().toUpperCase();
