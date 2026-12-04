@@ -4715,9 +4715,10 @@
         const nowIso = new Date().toISOString();
 
         currentMap.forEach((curr, assetKey) => {
-          const prev = prevMap.get(assetKey);
-          snapshotsToUpsert.push({ ...curr, updated_at: nowIso });
-
+  const prev = prevMap.get(assetKey);
+  if (!prev || prev.row_hash !== curr.row_hash) {
+    snapshotsToUpsert.push({ ...curr, updated_at: nowIso });
+  }
           if (!prev) {
             logsToInsert.push({
               kategori,
