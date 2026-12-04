@@ -2146,14 +2146,14 @@
             </div>
 
             <select id="logKategoriFilter" onchange="loadChangeLogs()" class="input-bg border rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none">
-              <option value="">Semua Kategori</option>
-              <option value="cfrt">FRT(jentera)</option>
-              <option value="emrs">EMRS (emrs)</option>
-              <option value="water">Water Tanker (water)</option>
-              <option value="lain">Lain-Lain (lain)</option>
-              <option value="marin">Marin (marin)</option>
-              <option value="rim">RIM (rim)</option>
-              <option value="utiliti">Utiliti (utiliti)</option>
+              <option value="">Semua Tab</option>
+              <option value="cfrt">Jentera</option>
+              <option value="emrs">EMRS</option>
+              <option value="water">Water Tanker</option>
+              <option value="lain">Lain-Lain Jentera</option>
+              <option value="marin">Marin</option>
+              <option value="rim">RIM</option>
+              <option value="utiliti">Utiliti</option>
             </select>
 
             <select id="logActionFilter" onchange="loadChangeLogs()" class="input-bg border rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none">
@@ -2174,7 +2174,7 @@
                 <tr>
                   <th class="p-2">Bil</th>
                   <th class="p-2">Masa</th>
-                  <th class="p-2">Kategori</th>
+                  <th class="p-2">Tab Spreadsheets</th>
                   <th class="p-2">Callsign / Plate</th>
                   <th class="p-2">Zon / Lokasi Semasa</th>
                   <th class="p-2">Jenis</th>
@@ -4884,10 +4884,18 @@
         }
 
         function formatLogKategori(kat) {
-          const clean = (kat || '').trim().toLowerCase();
-          if (clean === 'cfrt') return 'FRT';
-          return (kat || '-').toUpperCase();
-        }
+  const clean = (kat || '').trim().toLowerCase();
+  const LABEL = {
+    cfrt: 'JENTERA',
+    emrs: 'EMRS',
+    water: 'WATER TANKER',
+    lain: 'LAIN-LAIN JENTERA',
+    marin: 'MARIN',
+    rim: 'RIM',
+    utiliti: 'UTILITI'
+  };
+  return LABEL[clean] || (kat || '-').toUpperCase();
+}
 
         tbody.innerHTML = rows.map((r, idx) => {
           const timeStr = r.changed_at
