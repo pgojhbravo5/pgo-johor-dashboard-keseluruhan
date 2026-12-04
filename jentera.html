@@ -2959,6 +2959,7 @@
       // RENDER CHARTS (Rc)
       // ============================================================
       function Rc(tab, currentList) {
+        if (!CC[tab]) return;            // BARU: tab tanpa carta (cth. changelog)
         const list = currentList || D[tab] || [];
         const totalCount = list.length;
         const isLight = document.body.classList.contains('light-mode');
@@ -4464,23 +4465,28 @@
           combineAllData();
           renderMainDashboard();
 
-          // === Hanya paksa tab DASHBOARD UTAMA pada muatan PERTAMA kali ===
-          if (isInitialLoad) {
-            switchTab('dashboard');
-            isInitialLoad = false;
-          } else {
-            // Reload seterusnya: KEKAL pada tab semasa (T)
-            if (T === 'dashboard') {
+          // try/catch supaya ralat paparan tidak menghentikan refresh & sync
+          try {
+            // === Hanya paksa tab DASHBOARD UTAMA pada muatan PERTAMA kali ===
+            if (isInitialLoad) {
+              switchTab('dashboard');
+              isInitialLoad = false;
+            } else if (T === 'dashboard') {
               renderMainDashboard();
+            } else if (T === 'changelog') {
+              loadChangeLogs();          // BARU: tab log tiada carta, jangan guna Rt()
             } else {
               Rt(T);
             }
+          } catch (e) {
+            console.error(e);
           }
 
           document.getElementById('loadingOverlay').classList.add('hidden');
           if (refreshBtn) refreshBtn.classList.remove('animate-pulse');
           showNotification('Data berjaya dikemaskini', 'success');
           resetCountdown();
+          syncAllCsvToSupabase(true);    // BARU: auto-rekod perubahan CSV
         });
       }
 
@@ -4797,33 +4803,43 @@
         return logsToInsert.length;
       }
 
-      async function syncAllCsvToSupabase() {
+      let isSyncing = false;             // BARU: elak sync bertindih
+
+      async function syncAllCsvToSupabase(silent = false) {
+        if (isSyncing) return;
+        isSyncing = true;
         const btn = document.getElementById('syncLogBtn');
         if (btn) btn.disabled = true;
-        showNotification('Mengimbas perubahan CSV ke Supabase...', 'info');
+        if (!silent) showNotification('Mengimbas perubahan CSV ke Supabase...', 'info');
         try {
           const batchId = generateUUID();
-          const targetKategori = document.getElementById('logKategoriFilter')?.value;
+          // Auto-sync (silent) imbas semua kategori; butang manual ikut penapis
+          const targetKategori = silent
+            ? ''
+            : document.getElementById('logKategoriFilter')?.value;
           const keys = targetKategori ? [targetKategori] : Object.keys(MONITORED_RANGES);
           let totalLogs = 0;
 
           for (const k of keys) {
-            const res = await fetch(U[k], { cache: 'no-store' });
+            // BARU: &_=timestamp untuk elak cache
+            const res = await fetch(`${U[k]}&_=${Date.now()}`, { cache: 'no-store' });
             if (res.ok) {
               const csvText = await res.text();
               totalLogs += await syncKategoriCsvToSupabase(k, csvText, batchId);
             }
           }
-          showNotification(`Selesai. ${totalLogs} log perubahan direkodkan.`, 'success');
-          await loadChangeLogs();
+          if (!silent || totalLogs > 0) {
+            showNotification(`Selesai. ${totalLogs} log perubahan direkodkan.`, 'success');
+          }
+          if (!silent || T === 'changelog') await loadChangeLogs();
         } catch (err) {
           console.error(err);
           showNotification(`Ralat sync: ${err.message}`, 'error');
         } finally {
+          isSyncing = false;
           if (btn) btn.disabled = false;
         }
       }
-
       async function loadChangeLogs() {
         const tbody = document.getElementById('changeLogTableBody');
         if (tbody) {
