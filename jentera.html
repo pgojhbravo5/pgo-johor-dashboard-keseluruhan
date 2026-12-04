@@ -2135,12 +2135,16 @@
               <button onclick="loadChangeLogs()" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg text-slate-200 transition flex items-center gap-1">
                 <i class="fa-solid fa-rotate"></i> Muat Semula Log
               </button>
+              <button onclick="downloadLogsCsv()" id="logDownloadBtn" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-xs font-semibold rounded-lg text-white transition flex items-center gap-1">
+                <i class="fa-solid fa-file-csv"></i> Muat Turun CSV
+              </button>
             </button>
-            </div>
+          </div>
           </div>
 
           <div id="logRangeInfo" class="flex flex-wrap items-center gap-1.5 text-[11px] text-secondary-custom"></div>
 
+          <div id="logRetentionBox"></div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative flex-1 min-w-[180px]">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
@@ -4600,7 +4604,7 @@
           ).join('');
       }
       renderLogRangeInfo();
-      
+
       function colLetterToIndex(letter) {
         let idx = 0;
         const clean = (letter || '').trim().toUpperCase();
@@ -4858,6 +4862,106 @@
           if (btn) btn.disabled = false;
         }
       }
+      const LOG_RETENTION_DAYS = 180;   // had simpanan log
+      const LOG_WARN_DAYS = 30;         // mula amaran kuning
+      const LOG_CRITICAL_DAYS = 10;     // mula amaran kritikal
+
+      async function updateRetentionCountdown() {
+        const box = document.getElementById('logRetentionBox');
+        if (!box) return;
+        try {
+          const oldest = await sbFetch(
+            'jentera_change_logs?select=changed_at&order=changed_at.asc&limit=1'
+          );
+          if (!oldest || !oldest.length) { box.innerHTML = ''; return; }
+
+          const ageDays = Math.floor(
+            (Date.now() - new Date(oldest[0].changed_at).getTime()) / 86400000
+          );
+          const left = Math.max(0, LOG_RETENTION_DAYS - ageDays);
+          const critical = left <= LOG_CRITICAL_DAYS;
+          const warn = left <= LOG_WARN_DAYS;
+
+          let last = '';
+          try { last = localStorage.getItem('logCsvLastDownload') || ''; } catch (e) {}
+          const lastTxt = last
+            ? `Muat turun terakhir: ${new Date(last).toLocaleString('ms-MY')}`
+            : 'Belum pernah dimuat turun daripada pelayar ini';
+
+          const color = critical ? '#991b1b' : warn ? '#92400e' : 'var(--text-secondary)';
+          const bg = critical ? '#fee2e2' : warn ? '#fef3c7' : 'transparent';
+          const border = critical ? '#dc2626' : warn ? '#f59e0b' : 'var(--border-color)';
+          const msg = critical
+            ? `⚠ KRITIKAL: Log tertua akan dipadam dalam <b>${left} hari</b>. Muat turun CSV SEKARANG sebelum data hilang!`
+            : `Log tertua akan dipadam dalam <b>${left} hari</b> (had simpanan ${LOG_RETENTION_DAYS} hari). Disyorkan muat turun CSV sebagai sandaran.`;
+
+          box.innerHTML = `<div class="${critical ? 'animate-pulse' : ''} rounded-lg px-3 py-2 text-[11px] font-semibold flex flex-wrap items-center justify-between gap-2" style="background:${bg};color:${color};border:1px solid ${border}">
+            <span>${msg}</span>
+            <span class="font-normal">${lastTxt}</span>
+          </div>`;
+        } catch (err) {
+          console.error(err);
+          box.innerHTML = '';
+        }
+      }
+
+      async function downloadLogsCsv() {
+        const btn = document.getElementById('logDownloadBtn');
+        if (btn) btn.disabled = true;
+        try {
+          showNotification('Menyediakan CSV log...', 'info');
+          const PAGE = 1000;
+          let all = [];
+          let offset = 0;
+          while (true) {
+            const part = await sbFetch(
+              `jentera_change_logs?select=*&order=changed_at.desc&limit=${PAGE}&offset=${offset}`
+            );
+            if (!part || !part.length) break;
+            all = all.concat(part);
+            if (part.length < PAGE) break;
+            offset += PAGE;
+          }
+          if (!all.length) {
+            showNotification('Tiada log untuk dimuat turun.', 'info');
+            return;
+          }
+
+          const cols = ['changed_at','kategori','callsign','plate','zon','lokasi_semasa',
+                        'action_type','column_name','old_value','new_value','asset_key','sync_batch_id'];
+          const esc = (v) => {
+            const s = v == null ? '' : String(v);
+            return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+          };
+          const cell = (r, c) =>
+            c === 'kategori' && typeof LOG_TAB_LABEL !== 'undefined'
+              ? (LOG_TAB_LABEL[r.kategori] || r.kategori)
+              : r[c];
+
+          const csv = '\uFEFF' + [cols.join(',')]
+            .concat(all.map((r) => cols.map((c) => esc(cell(r, c))).join(',')))
+            .join('\r\n');
+
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `log-perubahan-${new Date().toISOString().slice(0, 10)}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+
+          try { localStorage.setItem('logCsvLastDownload', new Date().toISOString()); } catch (e) {}
+          showNotification(`${all.length} log dimuat turun.`, 'success');
+          updateRetentionCountdown();
+        } catch (err) {
+          console.error(err);
+          showNotification(`Gagal muat turun: ${err.message}`, 'error');
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
       async function loadChangeLogs() {
         const tbody = document.getElementById('changeLogTableBody');
         if (tbody) {
@@ -4872,6 +4976,7 @@
 
           cachedChangeLogs = (await sbFetch(`jentera_change_logs?${params.join('&')}`)) || [];
           renderChangeLogsTable();
+          updateRetentionCountdown();
         } catch (err) {
           console.error(err);
           if (tbody) {
