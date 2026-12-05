@@ -2138,9 +2138,32 @@
               <button onclick="downloadLogsCsv()" id="logDownloadBtn" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-xs font-semibold rounded-lg text-white transition flex items-center gap-1">
                 <i class="fa-solid fa-file-csv"></i> Muat Turun CSV
               </button>
-            </button>
+            </div>
           </div>
+
+          <!-- FILTER JULAT TARIKH + PINTASAN -->
+          <div class="flex flex-wrap items-center gap-2" id="logDateRangeBox">
+            <div class="flex items-center gap-1.5 text-[11px] text-secondary-custom font-semibold">
+              <i class="fa-solid fa-calendar-days text-amber-500"></i> Tarikh:
+            </div>
+            <input type="date" id="logDateFrom" onchange="onLogDateChange()"
+                   class="input-bg border rounded-lg px-2 py-1 text-xs outline-none" title="Dari tarikh" />
+            <span class="text-[11px] text-secondary-custom">hingga</span>
+            <input type="date" id="logDateTo" onchange="onLogDateChange()"
+                   class="input-bg border rounded-lg px-2 py-1 text-xs outline-none" title="Hingga tarikh" />
+            <div class="flex flex-wrap items-center gap-1 ml-1" id="logQuickBtns">
+              <button type="button" data-q="all" onclick="setLogQuickRange('all')" class="log-quick-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-custom transition">Semua</button>
+              <button type="button" data-q="daily" onclick="setLogQuickRange('daily')" class="log-quick-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-custom transition">Harian</button>
+              <button type="button" data-q="weekly" onclick="setLogQuickRange('weekly')" class="log-quick-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-custom transition">Mingguan</button>
+              <button type="button" data-q="monthly" onclick="setLogQuickRange('monthly')" class="log-quick-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-custom transition">Bulanan</button>
+              <button type="button" data-q="6month" onclick="setLogQuickRange('6month')" class="log-quick-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-custom transition">6 Bulan</button>
+            </div>
           </div>
+          <style>
+            .log-quick-btn { background: transparent; color: var(--text-secondary); }
+            .log-quick-btn:hover { background: rgba(100,116,139,.25); }
+            .log-quick-btn.active { background: #d97706; color: #fff; border-color: #d97706; }
+          </style>
 
           <div id="logRangeInfo" class="flex flex-wrap items-center gap-1.5 text-[11px] text-secondary-custom"></div>
 
@@ -2149,8 +2172,12 @@
             <div class="relative flex-1 min-w-[180px]">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
               <input type="text" id="logSearchInput" placeholder="Cari Callsign, Plate, Lokasi, Zon, Kolum..."
-                     class="w-full input-bg border rounded-lg pl-8 pr-3 py-1.5 outline-none focus:border-slate-500 text-xs transition-colors duration-300"
-                     onkeyup="renderChangeLogsTable()" />
+                     class="w-full input-bg border rounded-lg pl-8 pr-7 py-1.5 outline-none focus:border-slate-500 text-xs transition-colors duration-300"
+                     onkeyup="renderChangeLogsTable()" oninput="toggleLogClear('logSearchInput')" />
+              <button type="button" id="logSearchInput_clear" onclick="clearLogFilter('logSearchInput')"
+                      class="log-clear-btn hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-400 transition" title="Kosongkan carian">
+                <i class="fa-solid fa-circle-xmark"></i>
+              </button>
             </div>
 
             <select id="logKategoriFilter" onchange="loadChangeLogs()" class="input-bg border rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none">
@@ -2171,9 +2198,15 @@
               <option value="BARIS_DIPADAM">Baris Dipadam</option>
             </select>
 
-            <input type="text" id="logColumnFilter" placeholder="Tapis nama kolum (cth: STATUS JENTERA)..."
-                   class="input-bg border rounded-lg px-2.5 py-1.5 text-xs outline-none min-w-[190px]"
-                   onkeyup="renderChangeLogsTable()" />
+            <div class="relative min-w-[190px]">
+              <input type="text" id="logColumnFilter" placeholder="Tapis nama kolum (cth: STATUS JENTERA)..."
+                     class="w-full input-bg border rounded-lg pl-2.5 pr-7 py-1.5 text-xs outline-none"
+                     onkeyup="renderChangeLogsTable()" oninput="toggleLogClear('logColumnFilter')" />
+              <button type="button" id="logColumnFilter_clear" onclick="clearLogFilter('logColumnFilter')"
+                      class="log-clear-btn hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-400 transition" title="Kosongkan tapisan kolum">
+                <i class="fa-solid fa-circle-xmark"></i>
+              </button>
+            </div>
           </div>
 
           <div class="overflow-x-auto rounded-lg border-custom" style="border-width: 1px">
@@ -4913,9 +4946,13 @@
           const PAGE = 1000;
           let all = [];
           let offset = 0;
+          const { fromIso, toIso } = getLogDateRange();
+          let dateQ = '';
+          if (fromIso) dateQ += `&changed_at=gte.${encodeURIComponent(fromIso)}`;
+          if (toIso) dateQ += `&changed_at=lt.${encodeURIComponent(toIso)}`;
           while (true) {
             const part = await sbFetch(
-              `jentera_change_logs?select=*&order=changed_at.desc&limit=${PAGE}&offset=${offset}`
+              `jentera_change_logs?select=*&order=changed_at.desc${dateQ}&limit=${PAGE}&offset=${offset}`
             );
             if (!part || !part.length) break;
             all = all.concat(part);
@@ -4965,6 +5002,84 @@
         }
       }
 
+      // ---------- BUTANG 'X' KOSONGKAN FILTER TEKS ----------
+      function toggleLogClear(id) {
+        const inp = document.getElementById(id);
+        const btn = document.getElementById(id + '_clear');
+        if (inp && btn) btn.classList.toggle('hidden', !inp.value);
+      }
+
+      function clearLogFilter(id) {
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        inp.value = '';
+        toggleLogClear(id);
+        renderChangeLogsTable();
+        inp.focus();
+      }
+
+      // ---------- FILTER JULAT TARIKH LOG ----------
+      function _logYmd(d) {
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${d.getFullYear()}-${m}-${day}`;
+      }
+
+      // Pulangkan { fromIso, toIso } mengikut input tarikh (waktu tempatan). Kosong = tiada had.
+      function getLogDateRange() {
+        const f = document.getElementById('logDateFrom')?.value || '';
+        const t = document.getElementById('logDateTo')?.value || '';
+        let fromIso = '', toIso = '';
+        if (f) {
+          const [y, m, d] = f.split('-').map(Number);
+          fromIso = new Date(y, m - 1, d, 0, 0, 0, 0).toISOString();
+        }
+        if (t) {
+          const [y, m, d] = t.split('-').map(Number);
+          toIso = new Date(y, m - 1, d + 1, 0, 0, 0, 0).toISOString(); // eksklusif: hari berikutnya 00:00
+        }
+        return { fromIso, toIso };
+      }
+
+      function highlightLogQuick(key) {
+        document.querySelectorAll('#logQuickBtns .log-quick-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.q === key);
+        });
+      }
+
+      function setLogQuickRange(key) {
+        const fromEl = document.getElementById('logDateFrom');
+        const toEl = document.getElementById('logDateTo');
+        if (!fromEl || !toEl) return;
+        const today = new Date();
+        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        if (key === 'all') {
+          fromEl.value = '';
+          toEl.value = '';
+        } else {
+          if (key === 'weekly') start.setDate(start.getDate() - 6);        // 7 hari termasuk hari ini
+          else if (key === 'monthly') start.setDate(start.getDate() - 29); // 30 hari termasuk hari ini
+          else if (key === '6month') start.setMonth(start.getMonth() - 6);
+          // 'daily' = hari ini sahaja
+          fromEl.value = _logYmd(start);
+          toEl.value = _logYmd(today);
+        }
+        highlightLogQuick(key);
+        loadChangeLogs();
+      }
+
+      function onLogDateChange() {
+        const f = document.getElementById('logDateFrom')?.value || '';
+        const t = document.getElementById('logDateTo')?.value || '';
+        if (f && t && f > t) {
+          // tukar supaya "dari" tidak melebihi "hingga"
+          document.getElementById('logDateFrom').value = t;
+          document.getElementById('logDateTo').value = f;
+        }
+        highlightLogQuick((!f && !t) ? 'all' : '');   // tarikh manual = tiada pintasan aktif
+        loadChangeLogs();
+      }
+
       async function loadChangeLogs() {
         const tbody = document.getElementById('changeLogTableBody');
         if (tbody) {
@@ -4973,9 +5088,13 @@
         try {
           const kat = document.getElementById('logKategoriFilter')?.value || '';
           const act = document.getElementById('logActionFilter')?.value || '';
-          const params = ['select=*', 'order=changed_at.desc', 'limit=300'];
+          const { fromIso, toIso } = getLogDateRange();
+          const hasRange = !!(fromIso || toIso);
+          const params = ['select=*', 'order=changed_at.desc', `limit=${hasRange ? 2000 : 300}`];
           if (kat) params.push(`kategori=eq.${encodeURIComponent(kat)}`);
           if (act) params.push(`action_type=eq.${encodeURIComponent(act)}`);
+          if (fromIso) params.push(`changed_at=gte.${encodeURIComponent(fromIso)}`);
+          if (toIso) params.push(`changed_at=lt.${encodeURIComponent(toIso)}`);
 
           cachedChangeLogs = (await sbFetch(`jentera_change_logs?${params.join('&')}`)) || [];
           renderChangeLogsTable();
@@ -5049,7 +5168,10 @@
         }).join('');
 
         if (countEl) {
-          countEl.textContent = `Menunjukkan ${rows.length} daripada ${cachedChangeLogs.length} rekod log terkini`;
+          const _r = getLogDateRange();
+          countEl.textContent = (_r.fromIso || _r.toIso)
+            ? `Menunjukkan ${rows.length} daripada ${cachedChangeLogs.length} rekod log dalam julat tarikh dipilih`
+            : `Menunjukkan ${rows.length} daripada ${cachedChangeLogs.length} rekod log terkini`;
         }
       }
 
@@ -5072,6 +5194,7 @@
 
       window.onload = function() {
         loadTheme();
+        highlightLogQuick('all');
         injectJenisFilters();
         loadAllData();
       };
