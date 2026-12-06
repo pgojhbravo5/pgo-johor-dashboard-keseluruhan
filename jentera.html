@@ -2232,10 +2232,11 @@
                   <th class="p-2">Kolum</th>
                   <th class="p-2">Nilai Lama</th>
                   <th class="p-2">Nilai Baharu</th>
+                  <th class="p-2">Tempoh Kerosakan (Hari)</th>
                 </tr>
               </thead>
               <tbody id="changeLogTableBody" class="divide-y divide-slate-700/40 text-[11px]" style="color: var(--text-secondary)">
-                <tr><td colspan="9" class="p-3 text-center text-slate-500">Klik tab Log Perubahan untuk memuatkan rekod.</td></tr>
+                <tr><td colspan="10" class="p-3 text-center text-slate-500">Klik tab Log Perubahan untuk memuatkan rekod.</td></tr>
               </tbody>
             </table>
           </div>
@@ -3807,7 +3808,7 @@
           item._j === 'water' ?
           'WATER TANKER' :
           'JENTERA';
-        return `[${typeLabel}] ${callsign} | ${plate} | ${model}\nPenempatan: ${asal}\nLokasi: ${lokasi}\nZon: ${zon}\nStatus: ${status}\nKerosakan: ${kerosakan}`;
+        return `[${typeLabel}] ${callsign} | ${plate} | ${model}\nPenempatan: ${asal}\nLokasi: ${lokasi}\nZon: ${zon}\nStatus: ${status}\nKerosakan: ${kerosakan}\nJentera Jockey: ${isJockey(item) ? 'YA' : 'TIDAK'}\nTempoh Kerosakan (Hari): ${damageCopyText(item)}`;
       }
 
       function eksportKeExcel(tab) {
@@ -4003,7 +4004,7 @@
               return `<div class="jentera-card ${glowClass} ${item._tc} relative group" onclick="showVehicleModal('${itemJson}')" title="${callsign} - ${status} (${model})">
                     <button onclick="event.stopPropagation(); copySingleAssetInfo('${itemJson}', this)" class="copy-btn" title="Salin maklumat"><i class="fa-regular fa-copy"></i></button>
                     <div class="flex items-center justify-between gap-1 pr-3 min-w-0">
-                      <div class="flex items-center gap-1 min-w-0"><span class="w-1.5 h-1.5 rounded-full ${statusDotBg} shrink-0"></span><span class="text-[10px] font-extrabold tracking-tight leading-none truncate" style="color:var(--text-primary);" title="${callsign}">${callsign}</span>${jcBadge}</div>
+                      <div class="flex items-center gap-1 min-w-0"><span class="w-1.5 h-1.5 rounded-full ${statusDotBg} shrink-0"></span><span class="text-[10px] font-extrabold tracking-tight leading-none truncate" style="color:var(--text-primary);" title="${callsign}">${callsign}</span>${damageCardBadge(item)}${jcBadge}</div>
                       <span class="text-[8px] font-extrabold px-1 py-0.2 rounded border shrink-0 ${typeColor}">${typeTag}</span>
                     </div>
                     <div class="flex items-center justify-between gap-1 text-[9px] pt-0.5 min-w-0">
@@ -4541,6 +4542,8 @@
             console.error(e);
           }
 
+          refreshDashboardDamage();   // label tempoh kerosakan pada kad
+
           document.getElementById('loadingOverlay').classList.add('hidden');
           if (refreshBtn) refreshBtn.classList.remove('animate-pulse');
           showNotification('Data berjaya dikemaskini', 'success');
@@ -4907,6 +4910,7 @@
             showNotification(`Selesai. ${totalLogs} log perubahan direkodkan.`, 'success');
           }
           if (!silent || T === 'changelog') await loadChangeLogs();
+          if (totalLogs > 0) await refreshDashboardDamage();
         } catch (err) {
           console.error(err);
           showNotification(`Ralat sync: ${err.message}`, 'error');
@@ -4985,7 +4989,9 @@
           }
 
           const cols = ['changed_at','kategori','callsign','plate','zon','lokasi_semasa',
-                        'action_type','column_name','old_value','new_value','asset_key','sync_batch_id'];
+                        'action_type','column_name','old_value','new_value','tempoh_kerosakan_hari',
+                        'asset_key','sync_batch_id'];
+          await loadDamageHistory();
           const esc = (v) => {
             const s = v == null ? '' : String(v);
             return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -4995,6 +5001,7 @@
               return r.changed_at ? new Date(r.changed_at).toLocaleString('sv-SE') : '';
             if (c === 'kategori' && typeof LOG_TAB_LABEL !== 'undefined')
               return LOG_TAB_LABEL[r.kategori] || r.kategori;
+            if (c === 'tempoh_kerosakan_hari') return damageCsvValue(r);
             return r[c];
           };
           
@@ -5168,10 +5175,156 @@
         loadChangeLogs();
       }
 
+      // ============================================================
+      // TEMPOH KEROSAKAN (HARI)
+      // Mula : STATUS JENTERA jadi "3. STATUS ROSAK & TIDAK BOLEH BEROPERASI"
+      // Reset: STATUS JENTERA jadi "1. STATUS BAIK ..." atau "2. STATUS ROSAK MINOR ..."
+      // ============================================================
+      const KIRA_HARI_PERTAMA = 1;   // hari mula rosak dikira Hari 1 (tukar ke 0 jika mahu mula dari 0)
+      let logDamageMap = new Map();  // kunci rekod log -> { hari, jenis }
+      let activeDamageMap = new Map(); // jentera yang sedang rosak -> { hari, mula } (untuk kad dashboard)
+
+      function logRecordKey(r) {
+        return r.id != null
+          ? String(r.id)
+          : [r.kategori, r.asset_key, r.changed_at, r.action_type, r.column_name].join('|');
+      }
+
+      // Jentera dikenal pasti melalui Callsign (jika tiada, guna Plate) dalam tab yang sama
+      function damageAssetKey(r) {
+        const clean = (v) => {
+          const s = normalizeVal(v).toUpperCase();
+          return s === '-' ? '' : s;
+        };
+        const id = clean(r.callsign) || clean(r.plate) || r.asset_key;
+        return `${r.kategori}|${id}`;
+      }
+
+      // Pulangkan nilai STATUS JENTERA baharu bagi satu rekod log (null jika tidak berkaitan)
+      function getLoggedStatus(r) {
+        const isStatusCol = (name) => normalizeVal(name).toUpperCase() === 'STATUS JENTERA';
+        if (r.action_type === 'KEMASKINI_KOLUM') {
+          return isStatusCol(r.column_name) ? normalizeVal(r.new_value) : null;
+        }
+        if (r.action_type === 'BARIS_BARU') {
+          try {
+            const data = JSON.parse(r.new_value || '{}');
+            const col = Object.keys(data).find(isStatusCol);
+            return col ? normalizeVal(data[col]) : null;
+          } catch (e) { return null; }
+        }
+        return null;
+      }
+
+      function countDamageDays(startDate, endDate) {
+        // Kira ikut tarikh kalendar waktu tempatan (bukan blok 24 jam)
+        const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+        return Math.round((day(endDate) - day(startDate)) / 86400000) + KIRA_HARI_PERTAMA;
+      }
+
+      function buildDamageMap(history, now = new Date()) {
+        activeDamageMap = new Map();
+        const result = new Map();
+        const open = new Map();   // jentera yang sedang rosak -> { start, keys }
+        const sorted = [...history].sort((a, b) =>
+          (new Date(a.changed_at) - new Date(b.changed_at)) || (Number(a.id) - Number(b.id) || 0));
+
+        sorted.forEach((r) => {
+          const status = getLoggedStatus(r);
+          if (status === null) return;
+          const asset = damageAssetKey(r);
+          const cat = getStatusCategory(status);
+          let episode = open.get(asset);
+
+          if (cat === 'R') {                              // 3. ROSAK & TIDAK BOLEH BEROPERASI
+            if (!episode) {
+              episode = { start: new Date(r.changed_at), keys: [] };
+              open.set(asset, episode);
+            }
+            episode.keys.push(logRecordKey(r));
+          } else if ((cat === 'B' || cat === 'RM') && episode) {   // 1 atau 2 = reset
+            const total = countDamageDays(episode.start, new Date(r.changed_at));
+            episode.keys.forEach((k) => result.set(k, { jenis: 'SELESAI', hari: total }));
+            result.set(logRecordKey(r), { jenis: 'RESET', hari: 0 });
+            open.delete(asset);
+          }
+        });
+
+        // Kerosakan yang belum selesai: kira sehingga hari ini
+        open.forEach((episode, asset) => {
+          const days = countDamageDays(episode.start, now);
+          activeDamageMap.set(asset, { hari: days, mula: episode.start });
+          episode.keys.forEach((k) => result.set(k, { jenis: 'AKTIF', hari: days, mula: episode.start }));
+        });
+        return result;
+      }
+
+      // Ambil SELURUH sejarah status (tidak terikat pada penapis tarikh/tab/jenis)
+      async function loadDamageHistory() {
+        try {
+          const history = await fetchAllChangeLogs([
+            'or=(action_type.eq.BARIS_BARU,column_name.ilike.*STATUS*JENTERA*)',
+          ]);
+          logDamageMap = buildDamageMap(history || []);
+        } catch (err) {
+          console.error(err);
+          logDamageMap = new Map();
+          activeDamageMap = new Map();
+          showNotification(`Gagal kira tempoh kerosakan: ${err.message}`, 'error');
+        }
+      }
+
+      function formatDamageCell(r) {
+        const d = logDamageMap.get(logRecordKey(r));
+        if (!d) return '<span class="text-slate-500">-</span>';
+        if (d.jenis === 'AKTIF') {
+          return `<span class="badge-status badge-rosak" title="Mula rosak: ${d.mula.toLocaleDateString('ms-MY')}">${d.hari} hari</span>`;
+        }
+        if (d.jenis === 'RESET') return '<span class="badge-status badge-baik">0 (Reset)</span>';
+        return `<span class="text-slate-400">Selesai (${d.hari} hari)</span>`;
+      }
+
+      // Label kecil di sebelah call sign pada kad jentera (hanya jika sedang status 3)
+      function damageCardBadge(item) {
+        if (getStatusCategory(G(item, 'STATUS JENTERA')) !== 'R') return '';
+        const d = activeDamageMap.get(damageAssetKey({
+          kategori: item._j,
+          callsign: G(item, 'CALLSIGN'),
+          plate: G(item, 'PLATE'),
+        }));
+        if (!d) return '';
+        return `<span class="text-[8px] font-extrabold px-1 rounded border shrink-0 leading-tight whitespace-nowrap bg-red-500/20 text-red-500 border-red-500/40" title="Tempoh kerosakan: ${d.hari} hari (mula ${d.mula.toLocaleDateString('ms-MY')})">${d.hari} hari</span>`;
+      }
+
+      // Teks tempoh kerosakan untuk fungsi salin maklumat
+      function damageCopyText(item) {
+        if (getStatusCategory(G(item, 'STATUS JENTERA')) !== 'R') return '-';
+        const d = activeDamageMap.get(damageAssetKey({
+          kategori: item._j,
+          callsign: G(item, 'CALLSIGN'),
+          plate: G(item, 'PLATE'),
+        }));
+        return d ? `${d.hari} hari (mula ${d.mula.toLocaleDateString('ms-MY')})` : 'Tiada rekod';
+      }
+
+      // Muat sejarah status, kemudian lukis semula dashboard utama
+      async function refreshDashboardDamage() {
+        await loadDamageHistory();
+        if (T === 'dashboard') renderMainDashboard();
+      }
+
+      function damageCsvValue(r) {
+        const d = logDamageMap.get(logRecordKey(r));
+        if (!d) return '';
+        if (d.jenis === 'AKTIF') return d.hari;
+        if (d.jenis === 'RESET') return 0;
+        return `Selesai (${d.hari})`;
+      }
+
       async function loadChangeLogs() {
         const tbody = document.getElementById('changeLogTableBody');
         if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="9" class="p-3 text-center text-slate-400">Memuatkan log dari Supabase...</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" class="p-3 text-center text-slate-400">Memuatkan log dari Supabase...</td></tr>`;
         }
         try {
           const kat = document.getElementById('logKategoriFilter')?.value || '';
@@ -5184,15 +5337,16 @@
           if (toIso) params.push(`changed_at=lt.${encodeURIComponent(toIso)}`);
 
           cachedChangeLogs = (await fetchAllChangeLogs(params, (n) => {
-            if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="p-3 text-center text-slate-400">Memuatkan log dari Supabase... (${n} rekod)</td></tr>`;
+            if (tbody) tbody.innerHTML = `<tr><td colspan="10" class="p-3 text-center text-slate-400">Memuatkan log dari Supabase... (${n} rekod)</td></tr>`;
           })) || [];
+          await loadDamageHistory();
           logCurrentPage = 1;
           renderChangeLogsTable();
           updateRetentionCountdown();
         } catch (err) {
           console.error(err);
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="9" class="p-3 text-center text-red-400">Gagal memuatkan log: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" class="p-3 text-center text-red-400">Gagal memuatkan log: ${err.message}</td></tr>`;
           }
         }
       }
@@ -5217,7 +5371,7 @@
         });
 
         if (rows.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="9" class="p-3 text-center text-slate-500">Tiada log perubahan sepadan.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" class="p-3 text-center text-slate-500">Tiada log perubahan sepadan.</td></tr>`;
           if (countEl) countEl.textContent = '0 rekod log';
           renderLogPager(0);
           return;
@@ -5263,6 +5417,7 @@
             <td class="p-2 font-semibold" style="color:var(--text-primary)">${r.column_name || '-'}</td>
             <td class="p-2 max-w-[180px] break-words text-red-400">${r.old_value ?? '-'}</td>
             <td class="p-2 max-w-[180px] break-words text-emerald-400">${r.new_value ?? '-'}</td>
+            <td class="p-2 whitespace-nowrap">${formatDamageCell(r)}</td>
           </tr>`;
         }).join('');
 
