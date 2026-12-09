@@ -6939,10 +6939,10 @@ function getBalaiKhasPanels(balaiName) {
   return BALAI_KHAS_PANELS[balaiName] || null;
 }
 
-      const RANKS = [
+const RANKS = [
         '01. TPgB I — KB8','02. TPgB II — KB7','03. PKPgB — KB6','04. PPgB — KB5',
-        '05. PBT I — KB4','06. PBT II — KB3 (TBBK2)','07. PBT III — KB3 (TBBK1)',
-        '08. PBK I — KB2','09. PBK II — KB2 (TBBK2)','10. PBK III — KB2 (TBBK1)',
+        '05. PBT I — KB4','06. PBT II — KB3 (TBK2)','07. PBT III — KB3 (TBK1)',
+        '08. PBK I — KB2','09. PBK II — KB2 (TBK2)','10. PBK III — KB2 (TBK1)',
         '11. PB — KB1','12. PBBK II','13. PBB',
       ];
 
@@ -6971,11 +6971,11 @@ function getBalaiKhasPanels(balaiName) {
         '03. PKPgB — KB6': 'PKPgB — KB6 (32)',
         '04. PPgB — KB5': 'PPgB — KB5 (29)',
         '05. PBT I — KB4': 'PBT I — KB4 (28)',
-        '06. PBT II — KB3 (TBBK2)': 'PBT II & PBT III — KB3 (26)',
-        '07. PBT III — KB3 (TBBK1)': 'PBT II & PBT III — KB3 (26)',
+        '06. PBT II — KB3 (TBK2)': 'PBT II & PBT III — KB3 (26)',
+        '07. PBT III — KB3 (TBK1)': 'PBT II & PBT III — KB3 (26)',
         '08. PBK I — KB2': 'PBK I — KB2 (24)',
-        '09. PBK II — KB2 (TBBK2)': 'PBK II & PBK III — KB2 (22)',
-        '10. PBK III — KB2 (TBBK1)': 'PBK II & PBK III — KB2 (22)',
+        '09. PBK II — KB2 (TBK2)': 'PBK II & PBK III — KB2 (22)',
+        '10. PBK III — KB2 (TBK1)': 'PBK II & PBK III — KB2 (22)',
         '11. PB — KB1': 'PB — KB1 (19)',
         '12. PBBK II': 'PBB (PBBK II + PBB)',
         '13. PBB': 'PBB (PBBK II + PBB)',
@@ -6984,9 +6984,9 @@ function getBalaiKhasPanels(balaiName) {
       // Migrasi data lama (struktur pangkat sebelum ubahsuai) -> struktur baharu.
       // Data lama dalam Supabase / draf setempat / fail import akan ditukar automatik.
       const PANGKAT_LAMA_KE_BARU = {
-        '06. PBT II — KB3': '06. PBT II — KB3 (TBBK2)',
+        '06. PBT II — KB3': '06. PBT II — KB3 (TBK2)',
         '07. PBK I — KB2': '08. PBK I — KB2',
-        '08. PBK II — KB2 (TBBK1)': '10. PBK III — KB2 (TBBK1)',
+        '08. PBK II — KB2 (TBBK1)': '10. PBK III — KB2 (TBK1)',
         '09. PB — KB1': '11. PB — KB1',
         '10. PBBK II': '12. PBBK II',
         '11. PBB': '13. PBB',
