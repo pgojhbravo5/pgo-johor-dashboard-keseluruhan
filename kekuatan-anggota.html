@@ -5076,7 +5076,7 @@ table.semak-lokasi.duplicate-transposed tbody tr:hover td.col-sticky-2 {
           <b>©2026 PGO JOHOR</b><span class="sep">|</span>HAK CIPTA TERPELIHARA
         </div>
         <div class="sf-layer-bottom">
-          <div class="sf-item">Versi Sistem: <b>v2.4.9</b></div>
+          <div class="sf-item">Versi Sistem: <b>v2.5.0</b></div>
           <div class="sf-item">Pembina Aplikasi & Sistem: <b>PB Mohamad Aidil bin Zainal Abidin</b></div>
           <div class="sf-item">Penyedia Tutorial (Cara Penggunaan): <b>PB Jevinson Justin</b></div>
         </div>
@@ -5420,7 +5420,7 @@ window.addEventListener('focus',    function () { checkRotationDrift('focus'); }
 window.addEventListener('pageshow', function () { checkRotationDrift('pageshow'); });
 window.addEventListener('online',   function () { checkRotationDrift('online'); });
 
-const APP_VERSION = 'v2.4.9';
+const APP_VERSION = 'v2.5.0';
 const APP_VERSION_LS_KEY = 'bomba-app-version';
 
 async function forceHardReload() {
@@ -6941,27 +6941,28 @@ function getBalaiKhasPanels(balaiName) {
 
       const RANKS = [
         '01. TPgB I — KB8','02. TPgB II — KB7','03. PKPgB — KB6','04. PPgB — KB5',
-        '05. PBT I — KB4','06. PBT II — KB3','07. PBK I — KB2','08. PBK II — KB2 (TBBK1)',
-        '09. PB — KB1','10. PBBK II','11. PBB',
+        '05. PBT I — KB4','06. PBT II — KB3 (TBBK2)','07. PBT III — KB3 (TBBK1)',
+        '08. PBK I — KB2','09. PBK II — KB2 (TBBK2)','10. PBK III — KB2 (TBBK1)',
+        '11. PB — KB1','12. PBBK II','13. PBB',
       ];
 
       const PERSONEL_KAT_RINGKASAN = [
         'TPgB I — KB8 (40)','TPgB II — KB7 (38)','PKPgB — KB6 (32)','PPgB — KB5 (29)',
-        'PBT I — KB4 (28)','PBT II — KB3 (26)','PBK I — KB2 (24)',
-        'PBK II — KB2 (22 + KUP 22)','PB — KB1 (19)','PBB (PBBK II + PBB)',
+        'PBT I — KB4 (28)','PBT II & PBT III — KB3 (26)','PBK I — KB2 (24)',
+        'PBK II & PBK III — KB2 (22)','PB — KB1 (19)','PBB (PBBK II + PBB)',
       ];
 
       const PERSONEL_KAT_RINGKASAN_DISPLAY = {
-        'TPgB I — KB8 (40)':           '40',
-        'TPgB II — KB7 (38)':          '38',
-        'PKPgB — KB6 (32)':            '32',
-        'PPgB — KB5 (29)':             '29',
-        'PBT I — KB4 (28)':            '28',
-        'PBT II — KB3 (26)':           '26',
-        'PBK I — KB2 (24)':            '24',
-        'PBK II — KB2 (22 + KUP 22)':  '22',
-        'PB — KB1 (19)':               '19',
-        'PBB (PBBK II + PBB)':         'PBB',
+        'TPgB I — KB8 (40)':             '40',
+        'TPgB II — KB7 (38)':            '38',
+        'PKPgB — KB6 (32)':              '32',
+        'PPgB — KB5 (29)':               '29',
+        'PBT I — KB4 (28)':              '28',
+        'PBT II & PBT III — KB3 (26)':   '26',
+        'PBK I — KB2 (24)':              '24',
+        'PBK II & PBK III — KB2 (22)':   '22',
+        'PB — KB1 (19)':                 '19',
+        'PBB (PBBK II + PBB)':           'PBB',
       };
 
       const PERSONEL_MAP_RINGKASAN = {
@@ -6970,13 +6971,35 @@ function getBalaiKhasPanels(balaiName) {
         '03. PKPgB — KB6': 'PKPgB — KB6 (32)',
         '04. PPgB — KB5': 'PPgB — KB5 (29)',
         '05. PBT I — KB4': 'PBT I — KB4 (28)',
-        '06. PBT II — KB3': 'PBT II — KB3 (26)',
-        '07. PBK I — KB2': 'PBK I — KB2 (24)',
-        '08. PBK II — KB2 (TBBK1)': 'PBK II — KB2 (22 + KUP 22)',
-        '09. PB — KB1': 'PB — KB1 (19)',
-        '10. PBBK II': 'PBB (PBBK II + PBB)',
-        '11. PBB': 'PBB (PBBK II + PBB)',
+        '06. PBT II — KB3 (TBBK2)': 'PBT II & PBT III — KB3 (26)',
+        '07. PBT III — KB3 (TBBK1)': 'PBT II & PBT III — KB3 (26)',
+        '08. PBK I — KB2': 'PBK I — KB2 (24)',
+        '09. PBK II — KB2 (TBBK2)': 'PBK II & PBK III — KB2 (22)',
+        '10. PBK III — KB2 (TBBK1)': 'PBK II & PBK III — KB2 (22)',
+        '11. PB — KB1': 'PB — KB1 (19)',
+        '12. PBBK II': 'PBB (PBBK II + PBB)',
+        '13. PBB': 'PBB (PBBK II + PBB)',
       };
+
+      // Migrasi data lama (struktur pangkat sebelum ubahsuai) -> struktur baharu.
+      // Data lama dalam Supabase / draf setempat / fail import akan ditukar automatik.
+      const PANGKAT_LAMA_KE_BARU = {
+        '06. PBT II — KB3': '06. PBT II — KB3 (TBBK2)',
+        '07. PBK I — KB2': '08. PBK I — KB2',
+        '08. PBK II — KB2 (TBBK1)': '10. PBK III — KB2 (TBBK1)',
+        '09. PB — KB1': '11. PB — KB1',
+        '10. PBBK II': '12. PBBK II',
+        '11. PBB': '13. PBB',
+      };
+      function normalizePangkat(v) {
+        return Object.prototype.hasOwnProperty.call(PANGKAT_LAMA_KE_BARU, v) ? PANGKAT_LAMA_KE_BARU[v] : v;
+      }
+      function normalizeStatePangkat(st) {
+        if (st && Array.isArray(st.personel)) {
+          st.personel.forEach(function (p) { if (p && p.pangkat) p.pangkat = normalizePangkat(p.pangkat); });
+        }
+        return st;
+      }
 
       const EXCLUDED_ROLES_FROM_COUNT = ['KETUA BALAI', 'PEMANGKU KETUA BALAI', 'PEGAWAI OPERASI'];
 
@@ -7869,7 +7892,7 @@ function unsubscribeFromPanelLockChanges() {
 
         const personelList = (rows.personel || []).map(function (r) {
           return {
-            nama: r.nama || '', pangkat: r.pangkat || '',
+            nama: r.nama || '', pangkat: normalizePangkat(r.pangkat || ''),
             noBadan: r.no_badan || '', noTelefon: r.no_telefon || '',
             peranan: r.peranan || '', pasukan: r.pasukan || '',
             status: r.status || '',
@@ -8008,7 +8031,7 @@ function unsubscribeFromPanelLockChanges() {
         const mappedPersonel = personel.map(function (r) {
           return {
             balai: r.balai,
-            nama: r.nama || '', pangkat: r.pangkat || '',
+            nama: r.nama || '', pangkat: normalizePangkat(r.pangkat || ''),
             noBadan: r.no_badan || '', noTelefon: r.no_telefon || '',
             peranan: r.peranan || '', pasukan: r.pasukan || '',
             status: r.status || '',
@@ -8255,7 +8278,7 @@ function stopAutoResetCountdown() {
 const localDrafts = loadAllDrafts();
 Object.keys(localDrafts).forEach(function (balaiName) {
   if (store.balai[balaiName] && localDrafts[balaiName]) {
-    store.balai[balaiName] = localDrafts[balaiName];
+    store.balai[balaiName] = normalizeStatePangkat(localDrafts[balaiName]);
     dirtyBalai.add(balaiName);
   }
 });
@@ -9272,7 +9295,7 @@ function buildStoreFromApiData(apiData) {
     .filter(function (r) { return r.balai === name; })
     .map(function (r) {
       return {
-        nama: r.nama || '', pangkat: r.pangkat || '', noBadan: r.noBadan || '',
+        nama: r.nama || '', pangkat: normalizePangkat(r.pangkat || ''), noBadan: r.noBadan || '',
         noTelefon: r.noTelefon || '', peranan: r.peranan || '', pasukan: r.pasukan || '',
         status: r.status || '', unit1: r.unit1 || '', unit2: r.unit2 || '',
         unit3: r.unit3 || '', unit4: r.unit4 || '', catatan: r.catatan || '',
@@ -10797,7 +10820,7 @@ function hasInvalid(v) { return v.personel.length > 0 || v.equip.length > 0; }
 
       function countPBBPBBKForState(s) {
         if (!s || !s.personel) return 0;
-        const targets = ['10. PBBK II', '11. PBB'];
+        const targets = ['12. PBBK II', '13. PBB'];
         let count = 0;
         s.personel.forEach(function (p) {
           if (!p) return;
@@ -15253,7 +15276,7 @@ const localDrafts = loadAllDrafts();
 let draftCount = 0;
 Object.keys(localDrafts).forEach(function (balaiName) {
   if (store.balai[balaiName] && localDrafts[balaiName]) {
-    store.balai[balaiName] = localDrafts[balaiName];
+    store.balai[balaiName] = normalizeStatePangkat(localDrafts[balaiName]);
     dirtyBalai.add(balaiName);
     draftCount++;
   }
@@ -15783,7 +15806,7 @@ markClean(t);
     const imported = p.balai[name] || {};
     store.balai[name] = {
       ident: Object.assign(def.ident, imported.ident || {}, { balai: name }),
-      personel: Array.isArray(imported.personel) ? imported.personel : def.personel,
+      personel: Array.isArray(imported.personel) ? normalizeStatePangkat({ personel: imported.personel }).personel : def.personel,
       equip: {
         jentera:    (imported.equip && imported.equip.jentera)    || def.equip.jentera,
         marin:      (imported.equip && imported.equip.marin)      || def.equip.marin,
@@ -15845,7 +15868,7 @@ markClean(t);
 const def = defaultState(store.activeBalai);
 const newState = {
   ident: Object.assign(def.ident, p.ident || {}),
-  personel: Array.isArray(p.personel) ? p.personel : def.personel,
+  personel: Array.isArray(p.personel) ? normalizeStatePangkat({ personel: p.personel }).personel : def.personel,
   equip: {
     jentera: (p.equip && p.equip.jentera) || def.equip.jentera,
     marin: (p.equip && p.equip.marin) || def.equip.marin,
