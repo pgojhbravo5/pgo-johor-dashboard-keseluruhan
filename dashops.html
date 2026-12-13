@@ -774,9 +774,7 @@
       .category-checkbox[data-cat='lain_lain']:has(input:checked) {
         background: #6c757d; border-color: #6c757d; box-shadow: 0 0 6px rgba(108, 117, 125, 0.4);
       }
-      .category-checkbox[data-cat='panggilan_palsu']:has(input:checked) {
-        background: #dc2626; border-color: #dc2626; box-shadow: 0 0 6px rgba(220, 38, 38, 0.5);
-      }
+
       .scroll-container {
         flex: 1;
         overflow-y: auto;
@@ -1772,8 +1770,7 @@
             <label class="category-checkbox active" data-cat="serangga"><input type="checkbox" checked onchange="toggleCategoryCheckbox(this)" /><span class="checkbox-label">🐝🦟 SERANGGA</span></label>
             <label class="category-checkbox active" data-cat="tugas_khas"><input type="checkbox" checked onchange="toggleCategoryCheckbox(this)" /><span class="checkbox-label">🎯 TUGAS KHAS</span></label>
             <label class="category-checkbox active" data-cat="lain_lain"><input type="checkbox" checked onchange="toggleCategoryCheckbox(this)" /><span class="checkbox-label">📋 LAIN-LAIN</span></label>
-            <label class="category-checkbox active" data-cat="panggilan_palsu"><input type="checkbox" checked onchange="toggleCategoryCheckbox(this)" /><span class="checkbox-label">📵 PANGGILAN PALSU</span></label>
-             </div>
+          </div>
         </div>
         <div class="scroll-container" id="scrollFilterContainer">
           <div class="motion-wrapper" id="filterWrapper">
@@ -1962,7 +1959,7 @@
         kebakaran_bangunan: true, kebakaran_terbuka: true, kebakaran_perkakas: true,
         kebakaran_kenderaan: true, menyelamat: true, banjir: true, bencana_alam: true,
         tumpahan_bahan: true, menangkap_binatang: true, serangga: true,
-        tugas_khas: true, lain_lain: true, panggilan_palsu: true,
+        tugas_khas: true, lain_lain: true,
       };
       let mapInstance = null, markersLayer = null, expandedPanel = null;
       let animationIds = {}, resumeTimeouts = {};
@@ -2314,9 +2311,6 @@
         const j = (d.jenis || '').toLowerCase();
         const adaMangsa = d.mangsa_mati > 0 || d.mangsa_cedera > 0 || d.mangsa_selamat > 0;
 
-        // Panggilan palsu (disemak dahulu supaya tidak tersangkut di kategori kebakaran dsb.)
-        if (j.includes('palsu') || j.includes('false call')) return 'panggilan_palsu';
-
         // Majlis berkhatan / tugas khas berkhatan => TUGAS KHAS
         if (j.includes('khatan') || j.includes('khitan')) return 'tugas_khas';
         if (
@@ -2468,7 +2462,7 @@
             c === 'kebakaran_perkakas' || c === 'kebakaran_kenderaan') return 'kebakaran';
         if (c === 'menyelamat') return 'menyelamat';
         if (c === 'tugas_khas') return 'tugaskhas';
-        if (c === 'lain_lain' || c === 'panggilan_palsu') return 'lain';
+        if (c === 'lain_lain') return 'lain';
         return 'khidmat';
       }
       function getBorderClass(k) {
@@ -3795,7 +3789,6 @@ L.control.layers({
           menangkap_binatang: '🐍🐱🦎 Binatang',
           serangga: '🐝🦟 Serangga',
           tugas_khas: '🎯 Tugas Khas', lain_lain: '📋 Lain-lain',
-          panggilan_palsu: '📵 Panggilan Palsu',
         };
         document.getElementById('modalHeader').innerHTML = `${getCaseEmoji(data.jenis)} ${data.jenis} <span style="font-size:0.7rem;color:#aaa;">[${categoryMap[category] || '📋 Lain-lain'}]</span>`;
 
@@ -4083,7 +4076,6 @@ L.control.layers({
         kebakaran_terbuka: '#f39c12', menyelamat: '#facc15', banjir: '#38bdf8',
         bencana_alam: '#a855f7', tumpahan_bahan: '#ec4899', menangkap_binatang: '#2ecc71',
         serangga: '#2ecc71', tugas_khas: '#3b82f6', lain_lain: '#94a3b8',
-        panggilan_palsu: '#dc2626',
       };
       const METEOR_EKOR = 0.24;
       const METEOR_SEGMEN = 16;
