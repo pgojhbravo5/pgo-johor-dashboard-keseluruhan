@@ -2310,6 +2310,9 @@
       function getCaseCategory(d) {
         const j = (d.jenis || '').toLowerCase();
         const adaMangsa = d.mangsa_mati > 0 || d.mangsa_cedera > 0 || d.mangsa_selamat > 0;
+
+        // Majlis berkhatan / tugas khas berkhatan => TUGAS KHAS
+        if (j.includes('khatan') || j.includes('khitan')) return 'tugas_khas';
         if (
           j.includes('kebakaran bangunan') || j.includes('kebakaran rumah') ||
           j.includes('kebakaran kilang') || j.includes('kebakaran kedai') ||
@@ -2318,6 +2321,7 @@
           j.includes('kebakaran hotel') || j.includes('kebakaran pasar') ||
           j.includes('kebakaran stesen') || j.includes('kebakaran jeti') ||
           j.includes('kebakaran gudang') || j.includes('kebakaran stor') ||
+          j.includes('kebakaran setor') ||
           j.includes('kebakaran bengkel') || j.includes('kebakaran warung') ||
           j.includes('kebakaran gerai') ||
           j.includes('kebakaran stall') || j.includes('kebakaran gerai burger') ||
@@ -2339,7 +2343,7 @@
           j.includes('kebakaran makmal') || j.includes('kebakaran kontena') ||
           (j.includes('kebakaran') && (
             j.includes('bangunan') || j.includes('rumah') || j.includes('kilang') ||
-            j.includes('stor') || j.includes('warung') || j.includes('gerai') ||
+            j.includes('stor') || j.includes('setor') || j.includes('warung') || j.includes('gerai') ||
             j.includes('struktur') || j.includes('binaan')
           ))
         ) return 'kebakaran_bangunan';
@@ -2388,7 +2392,7 @@
 
         // Kebakaran lain yang tidak padan mana-mana kategori kebakaran => Lain-lain
         if (j.includes('kebakaran')) return 'lain_lain';
-        
+
         if (
           j.includes('ular') || j.includes('sawa') || j.includes('tedung') ||
           j.includes('ular hitam') || j.includes('musang') || j.includes('biawak') ||
@@ -2428,7 +2432,7 @@
 
         if (
           j.includes('tumpahan') || j.includes('kebocoran') || j.includes('bahan kimia') ||
-          j.includes('gas') || j.includes('minyak') || j.includes('petrol') ||
+          (j.includes('gas') && !j.includes('tugas')) || j.includes('minyak') || j.includes('petrol') ||
           j.includes('diesel') || j.includes('bahan berbahaya') || j.includes('kimia') ||
           j.includes('gas bocor')
         ) return 'tumpahan_bahan';
