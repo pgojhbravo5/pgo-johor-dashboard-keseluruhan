@@ -4797,6 +4797,19 @@ table.semak-lokasi.duplicate-transposed tbody tr:hover td.col-sticky-2 {
         .dash-expand-body { max-height: 360px; }
         .dash-expand-search { max-width: none; flex: 1 1 100%; }
       }
+      /* ===== HOVER SILANG (BARIS + LAJUR) — SEMUA JADUAL ===== */
+      @media (hover: hover) {
+        :root { --hv-row: rgba(75,142,247,0.20); --hv-col: rgba(75,142,247,0.11); --hv-edge: #4b8ef7; }
+        :root[data-theme='light'] { --hv-row: rgba(44,111,216,0.16); --hv-col: rgba(44,111,216,0.09); --hv-edge: #2c6fd8; }
+        tr.hv-r > td, tr.hv-r > th { box-shadow: inset 0 0 0 9999px var(--hv-row) !important; }
+        td.hv-c, th.hv-c { box-shadow: inset 0 0 0 9999px var(--hv-col) !important; }
+        tr.hv-r > td.hv-c, tr.hv-r > th.hv-c {
+          box-shadow: inset 0 0 0 9999px var(--hv-row),
+                      inset 0 0 0 9999px var(--hv-col),
+                      inset 0 0 0 2px var(--hv-edge) !important;
+        }
+      }
+      @media print { tr.hv-r > *, .hv-c { box-shadow: none !important; } }
     </style>
   </head>
   <body>
@@ -12253,12 +12266,13 @@ function hasInvalid(v) { return v.personel.length > 0 || v.equip.length > 0; }
           ? allItems.filter(function (it) {
               const d = it.data;
               const hay = [
-                it.balai,
-                d.nama, d.pangkat, d.peranan, d.pasukan, d.status,
-                d.unit1, d.unit2, d.unit3, d.unit4,
-                d.kategori, d.maklumat, d.catatan,
-              ].filter(Boolean).join(' ').toLowerCase();
-              return hay.indexOf(q) !== -1;
+  it.balai,
+  d.nama, d.pangkat, d.noBadan, d.noTelefon, d.peranan, d.pasukan, d.status,
+  d.unit1, d.unit2, d.unit3, d.unit4,
+  d.kategori, d.maklumat, d.catatan,
+].filter(Boolean).join(' ').toLowerCase();
+
+return hay.indexOf(q) !== -1;
             })
           : allItems;
 
@@ -12274,10 +12288,11 @@ function hasInvalid(v) { return v.personel.length > 0 || v.equip.length > 0; }
 
         if (section === 'personel') {
           trh.innerHTML =
-            '<th>BIL</th><th>BALAI</th><th style="text-align:left;">NAMA</th>' +
-            '<th style="text-align:left;">PANGKAT</th>' +
-            '<th style="text-align:left;">PERANAN</th>' +
-            '<th>PASUKAN</th><th>STATUS</th>' +
+  '<th>BIL</th><th>BALAI</th><th style="text-align:left;">NAMA</th>' +
+  '<th style="text-align:left;">PANGKAT</th>' +
+  '<th>NO BADAN</th><th>NO TELEFON</th>' +
+  '<th style="text-align:left;">PERANAN</th>' +
+  '<th>PASUKAN</th><th>STATUS</th>' +
             '<th>UNIT 1</th><th>UNIT 2</th><th>UNIT 3</th><th>UNIT 4</th>' +
             '<th style="text-align:left;">CATATAN</th>';
         } else {
@@ -12297,7 +12312,7 @@ function hasInvalid(v) { return v.personel.length > 0 || v.equip.length > 0; }
           const tr = document.createElement('tr');
           tr.className = 'empty-detail';
           const td = document.createElement('td');
-          td.colSpan = (section === 'personel') ? 12 : (section === 'komunikasi' ? 7 : 6);
+          td.colSpan = (section === 'personel') ? 14 : (section === 'komunikasi' ? 7 : 6);
           td.textContent = q
             ? 'Tiada padanan carian.'
             : 'Tiada rekod untuk kriteria ini.';
@@ -12325,10 +12340,27 @@ function hasInvalid(v) { return v.personel.length > 0 || v.equip.length > 0; }
 
             if (section === 'personel') {
               tr.appendChild(mk(d.nama, 'txt'));
-              tr.appendChild(mk(d.pangkat, 'txt'));
-              tr.appendChild(mk(d.peranan, 'txt'));
-              tr.appendChild(mk(d.pasukan));
-              tr.appendChild(mk(d.status));
+tr.appendChild(mk(d.pangkat, 'txt'));
+tr.appendChild(mk(d.noBadan));
+
+const tdTel = document.createElement('td');
+tdTel.style.whiteSpace = 'nowrap';
+const telWrap = document.createElement('div');
+telWrap.style.cssText = 'display:inline-flex;align-items:center;gap:0.4rem;';
+const telTxt = document.createElement('span');
+telTxt.textContent = d.noTelefon || '—';
+telWrap.appendChild(telTxt);
+if (d.noTelefon) {
+  const telBtns = document.createElement('span');
+  telBtns.style.cssText = 'display:inline-flex;align-items:center;';
+  renderContactButtons(telBtns, d.noTelefon);
+  telWrap.appendChild(telBtns);
+}
+tdTel.appendChild(telWrap);
+tr.appendChild(tdTel);
+
+tr.appendChild(mk(d.peranan, 'txt'));
+tr.appendChild(mk(d.status));
               tr.appendChild(mk(d.unit1));
               tr.appendChild(mk(d.unit2));
               tr.appendChild(mk(d.unit3));
@@ -15993,6 +16025,90 @@ dirtyBalai.clear();
           triggerHardReloadAll();
         }
       });
+
+      /* ===== HOVER SILANG (BARIS + LAJUR) — SEMUA JADUAL ===== */
+      (function () {
+        var ROW = 'hv-r', COL = 'hv-c';
+        var mapCache = new WeakMap();
+        var cur = { tr: null, cells: [] };
+        var raf = 0, pending = null;
+
+        function getMap(t) {
+          var last = t.rows[t.rows.length - 1];
+          var c = mapCache.get(t);
+          if (c && c.n === t.rows.length && c.last === last) return c;
+          var grid = [], cellCol = new Map();
+          for (var r = 0; r < t.rows.length; r++) {
+            var row = t.rows[r]; grid[r] = grid[r] || [];
+            var col = 0;
+            for (var i = 0; i < row.cells.length; i++) {
+              var cell = row.cells[i];
+              while (grid[r][col]) col++;
+              var cs = cell.colSpan || 1, rs = cell.rowSpan || 1;
+              for (var dr = 0; dr < rs; dr++) {
+                grid[r + dr] = grid[r + dr] || [];
+                for (var dc = 0; dc < cs; dc++) grid[r + dr][col + dc] = true;
+              }
+              cellCol.set(cell, [col, col + cs - 1]);
+              col += cs;
+            }
+          }
+          c = { n: t.rows.length, last: last, cellCol: cellCol };
+          mapCache.set(t, c);
+          return c;
+        }
+
+        function clear() {
+          if (cur.tr) cur.tr.classList.remove(ROW);
+          for (var i = 0; i < cur.cells.length; i++) cur.cells[i].classList.remove(COL);
+          cur = { tr: null, cells: [] };
+        }
+
+        function apply(cell) {
+          clear();
+          if (!cell) return;
+          var tr = cell.parentElement, t = cell.closest('table');
+          if (!tr || !t) return;
+          tr.classList.add(ROW);
+          cur.tr = tr;
+          var m = getMap(t), rng = m.cellCol.get(cell);
+          if (!rng) { mapCache.delete(t); m = getMap(t); rng = m.cellCol.get(cell); }
+          var wide = cell.colSpan > 1 && tr.parentElement.tagName === 'TBODY';
+          if (rng && !wide) {
+            m.cellCol.forEach(function (r, c) {
+              if (c !== cell && r[0] <= rng[1] && r[1] >= rng[0]) {
+                c.classList.add(COL); cur.cells.push(c);
+              }
+            });
+          }
+          cell.classList.add(COL); cur.cells.push(cell);
+        }
+
+        document.addEventListener('mouseover', function (e) {
+          var el = e.target;
+          var cell = el.closest ? el.closest('td, th') : null;
+          if (cell !== pending) {
+            pending = cell;
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(function () { apply(cell); });
+          }
+          // tooltip untuk teks yang terpotong
+          if (el.title) return;
+          var txt = '';
+          if (el.tagName === 'INPUT' && el.scrollWidth > el.clientWidth + 1) txt = el.value;
+          else if (el.tagName === 'SELECT' && el.scrollWidth > el.clientWidth + 1 && el.selectedIndex >= 0) txt = el.options[el.selectedIndex].text;
+          else if (el.tagName === 'TD' && el.scrollWidth > el.clientWidth + 1) txt = el.textContent.trim();
+          if (txt) { el.title = txt; el.dataset.hvt = '1'; }
+        }, { passive: true });
+
+        document.addEventListener('mouseout', function (e) {
+          var el = e.target;
+          if (el.dataset && el.dataset.hvt) { el.removeAttribute('title'); delete el.dataset.hvt; }
+        }, { passive: true });
+
+        document.documentElement.addEventListener('mouseleave', function () { pending = null; clear(); });
+        window.addEventListener('beforeprint', clear);
+      })();
 
       initLiveClock();
       updateHeaderStickyOffset();
