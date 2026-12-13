@@ -16206,7 +16206,7 @@ dirtyBalai.clear();
         btn.innerHTML = ICON_COPY;
         document.body.appendChild(btn);
 
-        var cur = null, okTimer = 0;
+        var cur = null, okTimer = 0, dragging = false;
 
         function cellText(cell) {
           var f = cell.querySelector('input:not([type=checkbox]):not([type=radio]), textarea');
@@ -16245,6 +16245,7 @@ dirtyBalai.clear();
         }
 
         document.addEventListener('mouseover', function (e) {
+          if (dragging) return;
           var el = e.target;
           if (el === btn || btn.contains(el)) return;
           var cell = el.closest ? el.closest('tbody td') : null;
@@ -16257,6 +16258,14 @@ dirtyBalai.clear();
           btn.classList.add('on');
           place(cell);
         }, { passive: true });
+
+        document.addEventListener('mousedown', function (e) {
+          if (e.target === btn || btn.contains(e.target)) return;
+          dragging = true;
+          hide();
+        }, true);
+        document.addEventListener('mouseup', function () { dragging = false; }, true);
+        window.addEventListener('blur', function () { dragging = false; });
 
         btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
         btn.addEventListener('click', function (e) {
