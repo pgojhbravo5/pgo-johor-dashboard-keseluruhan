@@ -4810,6 +4810,37 @@ table.semak-lokasi.duplicate-transposed tbody tr:hover td.col-sticky-2 {
         }
       }
       @media print { tr.hv-r > *, .hv-c { box-shadow: none !important; } }
+      /* ===== HOVER CATATAN ===== */
+      #catTip {
+        position: fixed; z-index: 99999; pointer-events: none;
+        max-width: min(380px, 80vw); padding: 0.5rem 0.7rem; border-radius: 8px;
+        background: var(--panel-3); color: var(--text-strong);
+        border: 1px solid var(--amber); box-shadow: var(--shadow);
+        font: 500 0.78rem/1.45 'Inter', system-ui, sans-serif;
+        white-space: pre-wrap; word-break: break-word;
+        opacity: 0; transition: opacity 0.1s;
+      }
+      #catTip.on { opacity: 1; }
+      #catTip .k {
+        display: block; margin-bottom: 0.2rem; color: var(--amber);
+        font: 600 0.6rem 'Oswald', sans-serif; letter-spacing: 0.07em; text-transform: uppercase;
+      }
+      @media print { #catTip { display: none !important; } }
+      /* ===== IKON SALIN (COPY) ===== */
+      #cpBtn {
+        position: fixed; z-index: 99998; display: none;
+        width: 22px; height: 22px; padding: 0;
+        align-items: center; justify-content: center;
+        border-radius: 5px; border: 1px solid var(--line);
+        background: var(--panel-3); color: var(--text-dim);
+        box-shadow: var(--shadow-sm); cursor: pointer;
+      }
+      #cpBtn.on { display: inline-flex; }
+      #cpBtn:hover { color: var(--amber); border-color: var(--amber); }
+      #cpBtn.ok { color: var(--green); border-color: var(--green); }
+      #cpBtn svg { width: 13px; height: 13px; }
+      @media (hover: none) { #cpBtn { display: none !important; } }
+      @media print { #cpBtn { display: none !important; } }
     </style>
   </head>
   <body>
@@ -10952,6 +10983,7 @@ function hasInvalid(v) { return v.personel.length > 0 || v.equip.length > 0; }
         updateUnitLocks(p, unitSelects);
 
         const tdC = document.createElement('td');
+        tdC.className = 'catatan-cell';
         const iC = makeInput('text', p.catatan, (v) => { p.catatan = v; saveState(); markRow(); }, '');
         tdC.appendChild(iC); tr.appendChild(tdC);
 
@@ -11043,6 +11075,7 @@ function hasInvalid(v) { return v.personel.length > 0 || v.equip.length > 0; }
         tdS.appendChild(selS); tr.appendChild(tdS);
 
         const tdC = document.createElement('td');
+        tdC.className = 'catatan-cell';
         const iC = makeInput('text', r.catatan, (v) => { r.catatan = v; saveState(); markRow(); }, '');
         iC.style.minWidth = '130px';
         tdC.appendChild(iC); tr.appendChild(tdC);
@@ -12365,7 +12398,7 @@ tr.appendChild(mk(d.status));
               tr.appendChild(mk(d.unit2));
               tr.appendChild(mk(d.unit3));
               tr.appendChild(mk(d.unit4));
-              tr.appendChild(mk(d.catatan, 'txt'));
+              tr.appendChild(mk(d.catatan, 'txt catatan-cell'));
             } else {
               tr.appendChild(mk(d.kategori, 'txt'));
               tr.appendChild(mk(d.maklumat, 'txt'));
@@ -12377,7 +12410,7 @@ tr.appendChild(mk(d.status));
               tdS.className = 'status-cell' + (stCode ? ' st-' + stCode : '');
               tdS.textContent = d.status || '—';
               tr.appendChild(tdS);
-              tr.appendChild(mk(d.catatan, 'txt'));
+              tr.appendChild(mk(d.catatan, 'txt catatan-cell'));
             }
             tbody.appendChild(tr);
           });
@@ -16108,6 +16141,142 @@ dirtyBalai.clear();
 
         document.documentElement.addEventListener('mouseleave', function () { pending = null; clear(); });
         window.addEventListener('beforeprint', clear);
+      })();
+
+      /* ===== HOVER CATATAN ===== */
+      (function () {
+        var tip = document.createElement('div');
+        tip.id = 'catTip';
+        document.body.appendChild(tip);
+        var curCell = null;
+
+        function hide() { tip.classList.remove('on'); curCell = null; }
+
+        function show(cell) {
+          var inp = cell.querySelector('input, textarea');
+          var txt = (inp ? inp.value : cell.textContent).trim();
+          if (!txt || txt === '—') { hide(); return; }
+
+          var tr = cell.parentElement;
+          var bal = tr && tr.querySelector('td.balai-cell');
+
+          tip.innerHTML = '';
+          var k = document.createElement('span');
+          k.className = 'k';
+          k.textContent = 'CATATAN' + (bal ? ' — ' + bal.textContent.trim() : '');
+          tip.appendChild(k);
+          tip.appendChild(document.createTextNode(txt));
+          tip.classList.add('on');
+
+          var r = cell.getBoundingClientRect();
+          var w = tip.offsetWidth, h = tip.offsetHeight;
+          var x = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+          var y = r.bottom + 6;
+          if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+          tip.style.left = x + 'px';
+          tip.style.top = y + 'px';
+          curCell = cell;
+        }
+
+        document.addEventListener('mouseover', function (e) {
+          var cell = e.target.closest ? e.target.closest('td.catatan-cell') : null;
+          if (!cell) { if (curCell) hide(); return; }
+          if (cell.contains(document.activeElement)) return;
+          if (cell !== curCell) show(cell);
+        }, { passive: true });
+
+        document.addEventListener('focusin', function (e) {
+          if (e.target.closest && e.target.closest('td.catatan-cell')) hide();
+        });
+        document.addEventListener('scroll', hide, true);
+        window.addEventListener('beforeprint', hide);
+      })();
+
+      /* ===== IKON SALIN (COPY) ===== */
+      (function () {
+        var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+        var ICON_COPY = SVG + '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+        var ICON_OK = SVG + '<polyline points="20 6 9 17 4 12"/></svg>';
+
+        var btn = document.createElement('button');
+        btn.id = 'cpBtn';
+        btn.type = 'button';
+        btn.title = 'Salin';
+        btn.setAttribute('aria-label', 'Salin');
+        btn.innerHTML = ICON_COPY;
+        document.body.appendChild(btn);
+
+        var cur = null, okTimer = 0;
+
+        function cellText(cell) {
+          var f = cell.querySelector('input:not([type=checkbox]):not([type=radio]), textarea');
+          if (f) return f.value.trim();
+          var s = cell.querySelector('select');
+          if (s) return s.selectedIndex >= 0 ? s.options[s.selectedIndex].text.trim() : '';
+          return cell.textContent.trim().replace(/\s+/g, ' ');
+        }
+        function valid(t) { return !!t && t !== '—' && t !== '-'; }
+
+        function hide() {
+          btn.classList.remove('on', 'ok');
+          btn.innerHTML = ICON_COPY;
+          cur = null;
+        }
+
+        function place(cell) {
+          var r = cell.getBoundingClientRect();
+          var right = Math.min(r.right, innerWidth - 4);
+          var top = Math.max(r.top, 0);
+          btn.style.left = (right - 22 - 3) + 'px';
+          btn.style.top = (top + 3) + 'px';
+        }
+
+        function copy(t) {
+          if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+          return new Promise(function (res, rej) {
+            var ta = document.createElement('textarea');
+            ta.value = t;
+            ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy') ? res() : rej(); } catch (err) { rej(err); }
+            ta.remove();
+          });
+        }
+
+        document.addEventListener('mouseover', function (e) {
+          var el = e.target;
+          if (el === btn || btn.contains(el)) return;
+          var cell = el.closest ? el.closest('tbody td') : null;
+          if (!cell || cell.matches('.del-cell, .bil-cell')) { if (cur) hide(); return; }
+          if (cell === cur) return;
+          if (!valid(cellText(cell))) { hide(); return; }
+          cur = cell;
+          btn.classList.remove('ok');
+          btn.innerHTML = ICON_COPY;
+          btn.classList.add('on');
+          place(cell);
+        }, { passive: true });
+
+        btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        btn.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          if (!cur) return;
+          copy(cellText(cur)).then(function () {
+            btn.classList.add('ok');
+            btn.innerHTML = ICON_OK;
+            clearTimeout(okTimer);
+            okTimer = setTimeout(function () {
+              btn.classList.remove('ok');
+              btn.innerHTML = ICON_COPY;
+            }, 1200);
+          }).catch(function () { btn.title = 'Gagal salin'; });
+        });
+
+        document.documentElement.addEventListener('mouseleave', hide);
+        document.addEventListener('scroll', hide, true);
+        window.addEventListener('resize', hide);
+        window.addEventListener('beforeprint', hide);
       })();
 
       initLiveClock();
