@@ -2383,36 +2383,12 @@
           j.includes('kenderaan terbakar') || j.includes('kereta terbakar')
         ) return 'kebakaran_kenderaan';
 
-        if (
-          j.includes('kebakaran terbuka') || j.includes('kebakaran hutan') ||
-          j.includes('kebakaran belukar') || j.includes('kebakaran tanah') ||
-          j.includes('kebakaran semak') || j.includes('kebakaran ladang') ||
-          j.includes('kebakaran kebun') || j.includes('kebakaran sampah') ||
-          j.includes('terbuka') ||
-          (j.includes('kebakaran') &&
-            !j.includes('bangunan') && !j.includes('rumah') &&
-            !j.includes('kilang') && !j.includes('kenderaan') &&
-            !j.includes('kereta') && !j.includes('motorsikal') &&
-            !j.includes('motosikal') && !j.includes('lori') &&
-            !j.includes('perkakas') && !j.includes('elektrik') &&
-            !j.includes('tiang') && !j.includes('warung') &&
-            !j.includes('gerai') && !j.includes('struktur') &&
-            !j.includes('binaan') && !j.includes('kedai') &&
-            !j.includes('restoran') && !j.includes('surau') &&
-            !j.includes('masjid') && !j.includes('sekolah') &&
-            !j.includes('hospital') && !j.includes('pejabat') &&
-            !j.includes('premis') && !j.includes('tnb') &&
-            !j.includes('meter') && !j.includes('fius') &&
-            !j.includes('kabel') && !j.includes('dapur') &&
-            !j.includes('periuk') && !j.includes('kuali') &&
-            !j.includes('memasak') && !j.includes('ketuhar') &&
-            !j.includes('microwave') && !j.includes('pemanas') &&
-            !j.includes('kettle') && !j.includes('cooker') &&
-            !j.includes('stove') && !j.includes('grill') &&
-            !j.includes('pemanggang') && !j.includes('tong gas') &&
-            !j.includes('stor'))
-        ) return 'kebakaran_terbuka';
+        // Kebakaran terbuka: HANYA jika lajur AX = YA / TIDAK
+        if (d.gambut === 'YA' || d.gambut === 'TIDAK') return 'kebakaran_terbuka';
 
+        // Kebakaran lain yang tidak padan mana-mana kategori kebakaran => Lain-lain
+        if (j.includes('kebakaran')) return 'lain_lain';
+        
         if (
           j.includes('ular') || j.includes('sawa') || j.includes('tedung') ||
           j.includes('ular hitam') || j.includes('musang') || j.includes('biawak') ||
@@ -3049,7 +3025,10 @@ function getCaseEmoji(j) {
             shif: detectColumnIndex(headers, 'SHIF'),
             keluasanTerbuka: detectColumnIndex(headers, 'KELUASAN KEBAKARAN TERBUKA (HEKTAR)'),
             keluasanDipadam: detectColumnIndex(headers, 'KELUASAN DIPADAMKAN (HEKTAR)'),
-            jarak: cariKolumJarak(headers),
+            // Lajur AX = KEBAKARAN TANAH GAMBUT ????? (fallback indeks 49 jika header tak dijumpai)
+            gambut: (detectColumnIndex(headers, 'KEBAKARAN TANAH GAMBUT') >= 0)
+              ? detectColumnIndex(headers, 'KEBAKARAN TANAH GAMBUT') : 49,
+              jarak: cariKolumJarak(headers),
           };
           const data = [];
           for (let i = 1; i < rows.length; i++) {
@@ -3110,6 +3089,7 @@ function getCaseEmoji(j) {
               source: label,
               keluasan_terbuka: idx.keluasanTerbuka >= 0 ? parseFloat(row[idx.keluasanTerbuka]) || 0 : 0,
               keluasan_dipadam: idx.keluasanDipadam >= 0 ? parseFloat(row[idx.keluasanDipadam]) || 0 : 0,
+              gambut: (row[idx.gambut] || '').trim().toUpperCase(),
               jarakCsv: idx.jarak ? parseJarakKm(row[idx.jarak.idx], idx.jarak.meter) : 0,
             });
           }
