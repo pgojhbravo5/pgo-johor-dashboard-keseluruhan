@@ -477,14 +477,60 @@
 }
 /* ── Amaran tambahan ── */
 .fill-time-reminder .warn-line {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  text-align: center;
+  width: 100%;
   margin-top: 0.4rem;
-  padding-top: 0.4rem;
+  padding-top: 0.5rem;
   border-top: 1px dashed rgba(214, 52, 71, 0.4);
   color: var(--rosak);
   font-weight: 600;
   font-size: 0.74rem;
   line-height: 1.45;
+}
+.fill-time-reminder .warn-line .warn-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  animation: warn-ring 1.6s ease-out infinite;
+}
+.fill-time-reminder .warn-line .warn-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: rgba(214, 52, 71, 0.22);
+  stroke: var(--rosak);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: warn-beat 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(214, 52, 71, 0.7));
+}
+@keyframes warn-ring {
+  0%   { box-shadow: 0 0 0 0 rgba(214, 52, 71, 0.55); }
+  70%  { box-shadow: 0 0 0 11px rgba(214, 52, 71, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(214, 52, 71, 0); }
+}
+@keyframes warn-beat {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.18); }
+}
+[data-theme='light'] .fill-time-reminder .warn-line .warn-icon { animation-name: warn-ring-light; }
+@keyframes warn-ring-light {
+  0%   { box-shadow: 0 0 0 0 rgba(192, 41, 61, 0.5); }
+  70%  { box-shadow: 0 0 0 11px rgba(192, 41, 61, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(192, 41, 61, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill-time-reminder .warn-line .warn-icon,
+  .fill-time-reminder .warn-line .warn-icon svg { animation: none; }
 }
 [data-theme='light'] .fill-time-reminder .warn-line {
   border-top-color: rgba(192, 41, 61, 0.35);
@@ -4853,7 +4899,14 @@ table.semak-lokasi.duplicate-transposed tbody tr:hover td.col-sticky-2 {
           <span class="time-badge">20:00 – 20:30</span> (SHIFT MALAM)
           bagi memastikan kelancaran pelaporan data Kekuatan Anggota kepada Pusat Gerakan Operasi Kebombaan Kebangsaan (PGOK).
           <span class="warn-line">
-            ⚠️ AMARAN: Maklumat yang dimasukkan <u>SEBELUM</u> waktu reset syif (07:55-08:00 &amp; 19:55-20:00) akan <u>DIKOSONGKAN</u> secara automatik dan perlu <u>DIISI SEMULA</u>.
+            <span class="warn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </span>
+            <span class="warn-text">AMARAN: Maklumat yang dimasukkan <u>SEBELUM</u> waktu reset syif (07:55-08:00 &amp; 19:55-20:00) akan <u>DIKOSONGKAN</u> secara automatik dan perlu <u>DIISI SEMULA</u>.</span>
           </span>
         </span>
       </div>
@@ -5012,6 +5065,14 @@ table.semak-lokasi.duplicate-transposed tbody tr:hover td.col-sticky-2 {
               </svg>
               Print
             </button>
+            <button class="btn" id="csvBalaiBtn" type="button" title="Muat turun data balai ini (CSV)">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              CSV
+            </button>
           </div>
         </div>
 
@@ -5089,7 +5150,7 @@ table.semak-lokasi.duplicate-transposed tbody tr:hover td.col-sticky-2 {
           <b>©2026 PGO JOHOR</b><span class="sep">|</span>HAK CIPTA TERPELIHARA
         </div>
         <div class="sf-layer-bottom">
-          <div class="sf-item">Versi Sistem: <b>v2.5.0</b></div>
+          <div class="sf-item">Versi Sistem: <b>v2.5.1</b></div>
           <div class="sf-item">Pembina Aplikasi & Sistem: <b>PB Mohamad Aidil bin Zainal Abidin</b></div>
           <div class="sf-item">Penyedia Tutorial (Cara Penggunaan): <b>PB Jevinson Justin</b></div>
         </div>
@@ -5433,7 +5494,7 @@ window.addEventListener('focus',    function () { checkRotationDrift('focus'); }
 window.addEventListener('pageshow', function () { checkRotationDrift('pageshow'); });
 window.addEventListener('online',   function () { checkRotationDrift('online'); });
 
-const APP_VERSION = 'v2.5.0';
+const APP_VERSION = 'v2.5.1';
 const APP_VERSION_LS_KEY = 'bomba-app-version';
 
 async function forceHardReload() {
@@ -7067,7 +7128,7 @@ const RANKS = [
         'LIGHT SAR BOAT (HDPE) BOT': 'HIGH DENSITY POLYETHYLENE'
       };
 
-      const UTILITI_KAT = ['HILUX 4X4','HILUX LOV 4X4','HILUX LOV','HICOM HANDALAN 5 TAN LORI','ISUZU 5 TAN LORI','ISUZU 3 TAN LORI','DMAX ISUZU 4X4','HINO BAS','ISUZU V6 4X4','KEMBARA 4X4','KIA PREGIO VAN','MITSUBISHI TRITON 4X4','NAVARA 4X4','NISSAN COASTER BAS','NISSAN XTRAIL 4X4','PAJERO 4X4','PERODUA ALZA MPV','RUSA VAN','TOYOTA FORTUNER 4X4','TOYOTA HIACE VAN','URVAN VAN','Amphibious All Terrain Vehichle (AATV)','All Terrain Vehichle (ATV)'];
+      const UTILITI_KAT = ['HILUX 4X4','HILUX LOV 4X4','HILUX LOV','HILUX LFFV','HICOM HANDALAN 5 TAN LORI','ISUZU 5 TAN LORI','ISUZU 3 TAN LORI','DMAX ISUZU 4X4','HINO BAS','ISUZU V6 4X4','KEMBARA 4X4','KIA PREGIO VAN','MITSUBISHI TRITON 4X4','NAVARA 4X4','NISSAN COASTER BAS','NISSAN XTRAIL 4X4','PAJERO 4X4','PERODUA ALZA MPV','RUSA VAN','TOYOTA FORTUNER 4X4','TOYOTA HIACE VAN','URVAN VAN','Amphibious All Terrain Vehichle (AATV)','All Terrain Vehichle (ATV)'];
 
       const UTILITI_KAT_SUMMARY = ['LORI 5T','LORI 3T','BAS 40','BAS 25','4 WHEEL DRIVE (HILUX, DMAX, TRITON)','KEMBARA','VAN','BAS PEMERAN','Amphibious All Terrain Vehicle (AATV)','All Terrain Vehicle','LAIN LAIN'];
 
@@ -7077,6 +7138,7 @@ const RANKS = [
         'HILUX 4X4': '4 WHEEL DRIVE (HILUX, DMAX, TRITON)',
         'HILUX LOV 4X4': '4 WHEEL DRIVE (HILUX, DMAX, TRITON)',
         'HILUX LOV': '4 WHEEL DRIVE (HILUX, DMAX, TRITON)',
+        'HILUX LFFV': '4 WHEEL DRIVE (HILUX, DMAX, TRITON)',
         'DMAX ISUZU 4X4': '4 WHEEL DRIVE (HILUX, DMAX, TRITON)',
         'ISUZU V6 4X4': '4 WHEEL DRIVE (HILUX, DMAX, TRITON)',
         'MITSUBISHI TRITON 4X4': '4 WHEEL DRIVE (HILUX, DMAX, TRITON)',
@@ -7210,6 +7272,7 @@ function getIbuPejabatValues() {
         'HILUX 4X4': ['WUJ6597 HILUX 4X4','WUJ6257 HILUX 4X4','WC5247G HILUX 4X4','WTF9271 HILUX 4X4','WA6537V HILUX 4X4','WA6327V HILUX 4X4','WUJ6167 HILUX 4X4','WA6544V HILUX 4X4','VDL1687 HILUX 4X4','VDL2079 HILUX 4X4','WRX4890 HILUX 4X4','VDL1864 HILUX 4X4','VDL1943 HILUX 4X4','WA6294V HILUX 4X4','WTF9572 HILUX 4X4','WC5276G HILUX 4X4','WC7813F HILUX 4X4','WUJ6235 HILUX 4X4','WUJ6274 HILUX 4X4','WA6314V HILUX 4X4','WA6251Y HILUX 4X4','WTF9320 HILUX 4X4','WA6307V HILUX 4X4','WUJ6394 HILUX 4X4','WA6498V HILUX 4X4','JXK 3990 HILUX 4X4'],
         'HILUX LOV 4X4': ['WUJ6597 HILUX LOV 4X4'],
         'HILUX LOV': ['VRA 2556 HILUX LOV','VRE 4156 HILUX LOV','VRE 4083 HILUX LOV','VRE 4120 HILUX LOV','VRA 2554 HILUX LOV','VRE 4074 HILUX LOV','VQF 5578 HILUX LOV','VQF 5861 HILUX LOV','VQF 5740 HILUX LOV','VQF 5543 HILUX LOV','VQN 1517 HILUX LOV','VQN 1078 HILUX LOV','VQN 1523 HILUX LOV','VQK 5528 HILUX LOV','VQV 8734 HILUX LOV','VQR 6846 HILUX LOV','VQR 6831 HILUX LOV'],
+        'HILUX LFFV': ['BSV 638 HILUX LFFV','BSV 1336 HILUX LFFV'],
         'HICOM HANDALAN 5 TAN LORI': ['BHX 483 HICOM HANDALAN - 5 TAN LORI','BHX 546 HICOM HANDALAN - 5 TAN LORI','BHX 765 HICOM HANDALAN - 5 TAN LORI','BHX 753 HICOM HANDALAN - 5 TAN LORI','BHX 522 HICOM HANDALAN - 5 TAN LORI','BHX 524 HICOM HANDALAN - 5 TAN LORI','BHX 560 HICOM HANDALAN - 5 TAN LORI'],
         'ISUZU 5 TAN LORI': ['WA4358Y ISUZU 5 TAN LORI','WA4756Y ISUZU 5 TAN LORI','WA4826Y ISUZU 5 TAN LORI','WA4816Y ISUZU 5 TAN LORI'],
         'ISUZU 3 TAN LORI': ['WA4475Y ISUZU 3 TAN LORI','WFE4154 ISUZU 3 TAN LORI','WA4483Y ISUZU 3 TAN LORI','WA4480Y ISUZU 3 TAN LORI','WA4340Y ISUZU 3 TAN LORI'],
@@ -15962,6 +16025,60 @@ showToast('Import ke balai "' + store.activeBalai + '" berjaya — disimpan seba
             setTimeout(cleanup, 1200);
           }, 220);
         });
+      });
+
+      document.getElementById('csvBalaiBtn').addEventListener('click', function () {
+        if (store.view !== 'balai') {
+          playErrorSound();
+          showToast('Pilih satu balai dahulu untuk muat turun CSV', 'error');
+          return;
+        }
+        const balai = getActiveBalaiName();
+        const rows = [];
+
+        rows.push(['BALAI', balai]);
+        rows.push([]);
+        rows.push(['KEKUATAN PERSONEL']);
+        rows.push(['BIL','NAMA','PANGKAT','NO BADAN','NO TELEFON','PERANAN','PASUKAN','STATUS','UNIT 1','UNIT 2','UNIT 3','UNIT 4','CATATAN']);
+        (state.personel || []).forEach(function (p, i) {
+          rows.push([i + 1, p.nama, p.pangkat, p.noBadan, p.noTelefon, p.peranan, p.pasukan, p.status, p.unit1, p.unit2, p.unit3, p.unit4, p.catatan]);
+        });
+
+        [['jentera','JENTERA UTAMA'],['marin','JENTERA MARIN'],['utiliti','JENTERA UTILITI']].forEach(function (s) {
+          rows.push([]);
+          rows.push([s[1]]);
+          rows.push(['BIL','KATEGORI','MAKLUMAT','STATUS','CATATAN']);
+          ((state.equip && state.equip[s[0]]) || []).forEach(function (r, i) {
+            rows.push([i + 1, r.kategori, r.maklumat, r.status, r.catatan]);
+          });
+        });
+
+        rows.push([]);
+        rows.push(['PERALATAN KOMUNIKASI']);
+        rows.push(['BIL','KATEGORI','JUMLAH','STATUS','CATATAN']);
+        ((state.equip && state.equip.komunikasi) || []).forEach(function (r, i) {
+          rows.push([i + 1, r.kategori, r.jumlah, r.status, r.catatan]);
+        });
+
+        const csv = rows.map(function (row) {
+          return row.map(function (c) {
+            const s = String(c == null ? '' : c);
+            return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+          }).join(',');
+        }).join('\r\n');
+
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'BALAI_' + String(balai).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        playToastSuccessSound();
+        showToast('CSV balai ' + balai + ' berjaya dimuat turun', 'success');
       });
 
       const printPo3aBtnEl = document.getElementById('printPo3aBtn');
