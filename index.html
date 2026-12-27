@@ -5132,7 +5132,69 @@ body.mode-siang .password-modal-icon { background: rgba(200, 16, 46, 0.08); }
     .password-modal { max-width: 100%; }
 }
     </style>
-    </head>
+    
+<style id="pgo-phone-layout">
+#phoneTabs,#phoneStatsLinks{display:none}
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 540px) and (pointer: coarse) {
+  body[data-phone]{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px));--accent-tab:#ffcf64}
+  body.mode-siang[data-phone]{--accent-tab:#003b76}
+  body[data-phone] #phoneTabs{
+    position:fixed;bottom:0;left:0;right:0;z-index:1600;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background:var(--hud-bg);border-top:1px solid var(--hud-border);
+    box-shadow:0 -4px 18px rgba(0,0,0,.11)
+  }
+  #phoneTabs a{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    gap:5px;min-height:62px;font-size:clamp(.67rem,3vw,.82rem);font-weight:600;
+    color:var(--text-secondary);border-top:3px solid transparent;text-decoration:none;
+    touch-action:manipulation
+  }
+  #phoneTabs i{font-size:1.1rem}
+  #phoneTabs a[aria-current]{color:var(--accent-tab);border-color:currentColor;background:var(--glass-highlight)}
+  #phoneTabs a:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+  body[data-phone]:has(.fullscreen-mode) #phoneTabs{display:none}
+  body[data-phone] .header{position:relative}
+  body[data-phone] .header-inner{padding:.55rem .75rem;gap:.45rem}
+  body[data-phone] .header-top-controls{margin:0;padding:0;border:none;justify-content:center}
+  body[data-phone] .logo{gap:.45rem}
+  body[data-phone] .logo-text h1{display:block;font-size:clamp(.77rem,3.4vw,1rem)}
+  body[data-phone] .logo-img{height:2rem;width:2rem;object-fit:contain;font-size:.55rem}
+  body[data-phone] .logo-text .sub{display:none}
+  body[data-phone] .content-row,body[data-phone] .dash-columns{gap:.75rem}
+  body[data-phone] .dashboard{height:auto;padding:.6rem}
+  body[data-phone] .stats-strip-wrap .stats-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-phone] .stats-strip-wrap .stat-item:nth-child(odd)::before{display:none!important}
+  body[data-phone] .stats-strip-wrap .stat-item{padding:.55rem .3rem}
+  body[data-phone] .stats-strip-wrap .label{font-size:.73rem}
+  body[data-phone] .stats-strip-wrap .num{font-size:1.25rem}
+  body[data-phone] .wide-bottom{grid-template-columns:1fr}
+  body[data-phone] .peta-card-header, body[data-phone] .peta-sumber-switch{flex-wrap:wrap;gap:.4rem}
+  body[data-phone] .peta-sumber-pill{min-height:34px;padding:5px;font-size:.72rem}
+  body[data-phone] .peta-filter-bar{flex-wrap:wrap;gap:.35rem}
+  body[data-phone] .peta-filter-chip,body[data-phone] .peta-layer-toggle{min-height:28px}
+  body[data-phone] .peta-jentera-card:not(.fullscreen-mode) #petaJenteraMap{height:clamp(310px,45dvh,480px)}
+  /* Setiap panel asal kekal di tempatnya supaya peta dan data tidak dimuat semula. */
+  body[data-phone]:not([data-phone="operasi"]) :is(.section-pasukan-khas,.search-bar-wrap),
+  body[data-phone]:not([data-phone="statistik"]) :is(.kat-ticker-wrap,.wide-bottom),
+  body[data-phone]:not([data-phone="aplikasi"]) :is(.panel-sec-head,.cat-accordion,#sistemPanel),
+  body[data-phone]:not([data-phone="pautan"]) #linksPanel,
+  body[data-phone="pautan"] .content-col-left,
+  body[data-phone="aplikasi"] .dash-panel-wide,
+  body[data-phone="statistik"] .dash-panel:not(.dash-panel-wide),
+  body[data-phone="statistik"] #petaJenteraCard:not(.fullscreen-mode)>:not(.peta-text-stats),
+  body[data-phone="operasi"] .peta-text-stats .pts-line:first-child,
+  body:is([data-phone="aplikasi"],[data-phone="pautan"]) .stats-strip-wrap,
+  body:is([data-phone="operasi"],[data-phone="statistik"]) .content-col-right{display:none!important}
+  body[data-phone="statistik"] #phoneStatsLinks{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.75rem}
+  #phoneStatsLinks a{flex:1;text-align:center;padding:.7rem .4rem;color:var(--accent-tab);font-size:.8rem;font-weight:700;background:var(--hud-card-bg);border-radius:.6rem;text-decoration:none}
+  body[data-phone="statistik"] .peta-text-stats .pts-line{font-size:.8rem;gap:.5rem;padding:.5rem 0}
+  body[data-phone="statistik"] .pts-title{flex-basis:100%}
+  body[data-phone="pautan"] #linksPanel .links-scroll{max-height:none;height:auto}
+}
+</style>
+</head>
 <body>
 
     <!-- ===== HEADER ===== -->
@@ -5380,7 +5442,7 @@ body.mode-siang .password-modal-icon { background: rgba(200, 16, 46, 0.08); }
                     </section>
 
                     <!-- ===== SEMUA STATISTIK DI BAWAH PETA (2 lajur) ===== -->
-                    <div class="wide-bottom">
+                    <div id="phoneStatsLinks"><a href="dashops.html">DASH-OPS ↗</a><a href="data-rt.html"><span data-ms="Analisis RT" data-en="RT Analysis">Analisis RT</span> ↗</a></div><div class="wide-bottom">
 
                                                 <!-- LAJUR KIRI: Carousel, Statistik Kes -->
                                                 <div class="wide-bottom-col">
@@ -9036,5 +9098,42 @@ function lukisRouteArus(ctx, l, rt, now, labelCalon, peta) {
         }
     })();
     </script>
-    </body>
+    <nav id="phoneTabs" aria-label="Menu">
+<a href="#operasi"><i class="fas fa-truck-field" aria-hidden="true"></i><span data-ms="Operasi" data-en="Operations">Operasi</span></a>
+<a href="#statistik"><i class="fas fa-chart-column" aria-hidden="true"></i><span data-ms="Statistik" data-en="Statistics">Statistik</span></a>
+<a href="#aplikasi"><i class="fas fa-cubes" aria-hidden="true"></i><span data-ms="Aplikasi" data-en="Apps">Aplikasi</span></a>
+<a href="#pautan"><i class="fas fa-link" aria-hidden="true"></i><span data-ms="Pautan" data-en="Links">Pautan</span></a>
+</nav>
+
+<script>
+(() => {
+  const media = matchMedia('(max-width: 767px), (max-width: 1023px) and (max-height: 540px) and (pointer: coarse)');
+  const tabs = [...document.querySelectorAll('#phoneTabs a')];
+  const crumb = document.querySelector('.breadcrumb-inner .current');
+  const home = [crumb.dataset.ms,crumb.dataset.en];
+  function applyTab(scroll) {
+    const active = media.matches ? (tabs.find(a=>a.hash===location.hash) || tabs[0]) : null;
+    if (!active && !document.body.dataset.phone) return;
+    if (active) document.body.dataset.phone = active.hash.slice(1);
+    else delete document.body.dataset.phone;
+    for (const tab of tabs) {
+      if (tab===active) tab.setAttribute('aria-current','page');
+      else tab.removeAttribute('aria-current');
+    }
+    const label = active?.querySelector('span');
+    crumb.dataset.ms = label?.dataset.ms || home[0];
+    crumb.dataset.en = label?.dataset.en || home[1];
+    crumb.textContent = crumb.dataset[document.documentElement.lang==='en'?'en':'ms'];
+    if(scroll) window.scrollTo(0,0);
+    requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+  }
+  for(const tab of tabs) tab.addEventListener('click',e=>{
+    if(tab.hash===location.hash){ e.preventDefault(); applyTab(true); }
+  });
+  window.addEventListener('hashchange',()=>applyTab(true));
+  media.addEventListener('change',()=>applyTab(false));
+  applyTab(false);
+})();
+</script>
+</body>
 </html>
