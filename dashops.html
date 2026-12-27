@@ -2306,6 +2306,17 @@
         return -1;
       }
 
+      // Kiraan banjir bebas daripada kategori utama operasi.
+      function isFloodCase(d) {
+        const j = (d.jenis || '').toLowerCase();
+        return (
+          j.includes('banjir') || j.includes('air naik') || j.includes('air pasang') ||
+          j.includes('limpahan air') || j.includes('air melimpah') || j.includes('air bah') ||
+          (j.includes('hujan lebat') && j.includes('air')) ||
+          (j.includes('air') && (j.includes('naik') || j.includes('pasang') || j.includes('melimpah')))
+        );
+      }
+
       // ===== getCaseCategory (fungsi besar, dikekalkan penuh) =====
       function getCaseCategory(d) {
         const j = (d.jenis || '').toLowerCase();
@@ -2417,12 +2428,7 @@
         if (adaMangsa) return 'menyelamat';
         if (j.includes('menyelamat') || j.includes('mangsa')) return 'menyelamat';
 
-        if (
-          j.includes('banjir') || j.includes('air naik') || j.includes('air pasang') ||
-          j.includes('limpahan air') || j.includes('air melimpah') || j.includes('air bah') ||
-          (j.includes('hujan lebat') && j.includes('air')) ||
-          (j.includes('air') && (j.includes('naik') || j.includes('pasang') || j.includes('melimpah')))
-        ) return 'banjir';
+        if (isFloodCase(d)) return 'banjir';
 
         if (
           j.includes('tanah runtuh') || j.includes('ribut') || j.includes('bencana') ||
@@ -3159,7 +3165,10 @@ function getCaseEmoji(j) {
       }
 
       function getFilteredData() {
-        return allCaseData.filter((d) => activeCategories[getCaseCategory(d)] === true);
+        return allCaseData.filter((d) =>
+          activeCategories[getCaseCategory(d)] === true ||
+          (activeCategories.banjir && isFloodCase(d))
+        );
       }
 
       function renderFilteredCases() {
@@ -3944,7 +3953,7 @@ L.control.layers({
             totalLuasTerbakar += item.keluasan_terbuka || 0;
             totalLuasDipadam += item.keluasan_dipadam || 0;
           }
-          if (category === 'banjir') totalBanjir++;
+          if (isFloodCase(item)) totalBanjir++;
         });
 
         const bakiLuas = totalLuasTerbakar - totalLuasDipadam;
