@@ -3074,13 +3074,13 @@
           const exact = headers.findIndex((h) => normHeader(h) === name);
           return exact >= 0 ? exact : headers.findIndex((h) => name.split(' ').every((w) => normHeader(h).includes(w)));
         };
-        const selamat = find('MANGSA DISELAMATKAN'), mati = find('MANGSA MATI');
+        const selamat = find('MANGSA SELAMAT'), mati = find('MANGSA MATI');
         const maut = find('MANGSA MAUT'), cedera = find('MANGSA CEDERA');
         const third = maut >= 0 ? maut : cedera;
         if (selamat < 0 || mati < 0 || third < 0) throw new Error('Kolum mangsa tidak dijumpai. Semak nama header.');
         const pos = [selamat, mati, third].sort((a, b) => a - b);
         const newHeaders = [...headers];
-        ['Mangsa Mati', 'Mangsa Cedera', 'Mangsa Diselamatkan'].forEach((name, i) => { newHeaders[pos[i]] = name; });
+        ['Mangsa Mati', 'Mangsa Cedera', 'Mangsa Selamat'].forEach((name, i) => { newHeaders[pos[i]] = name; });
         const newRows = rows.map((r) => {
           const out = [...r];
           let jumlahMati = clean(r[mati]);
@@ -3160,7 +3160,7 @@
             MASA_OPERASI_TAMAT: findCol(['MASA OPERASI DITAMATKAN', 'MASA TAMAT'], 39),
             MANGSA_MATI: findColStrict(['MANGSA MATI']),
             MANGSA_CEDERA: findColStrict(['MANGSA CEDERA']),
-            MANGSA_SELAMAT: findColStrict(['MANGSA DISELAMATKAN']),
+            MANGSA_SELAMAT: findColStrict(['MANGSA SELAMAT']),
             JAM_OPERASI: findCol(['JUMLAH JAM OPERASI'], 50),
             AGENSI_LUAR: findCol(['AGENSI LUAR'], 51),
             ZON: findCol(['ZON'], 52),
