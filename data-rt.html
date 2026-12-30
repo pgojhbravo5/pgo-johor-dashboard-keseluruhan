@@ -406,6 +406,7 @@
       #jadualBalai.compact-mode thead th[data-col="hotspot"],
       #jadualBalai.compact-mode thead th[data-col="mangsaSelamat"],
       #jadualBalai.compact-mode thead th[data-col="mangsaMati"],
+      #jadualBalai.compact-mode thead th[data-col="mangsaCedera"],
       #jadualBalai.compact-mode thead th[data-col="jamOps"],
       #jadualBalai.compact-mode thead th[data-col="agensi"],
       #jadualBalai.compact-mode tbody td[data-col="kebakaran"],
@@ -414,6 +415,7 @@
       #jadualBalai.compact-mode tbody td[data-col="hotspot"],
       #jadualBalai.compact-mode tbody td[data-col="mangsaSelamat"],
       #jadualBalai.compact-mode tbody td[data-col="mangsaMati"],
+      #jadualBalai.compact-mode tbody td[data-col="mangsaCedera"],
       #jadualBalai.compact-mode tbody td[data-col="jamOps"],
       #jadualBalai.compact-mode tbody td[data-col="agensi"],
       #jadualBalai.compact-mode tfoot td[data-col="kebakaran"],
@@ -422,6 +424,7 @@
       #jadualBalai.compact-mode tfoot td[data-col="hotspot"],
       #jadualBalai.compact-mode tfoot td[data-col="mangsaSelamat"],
       #jadualBalai.compact-mode tfoot td[data-col="mangsaMati"],
+      #jadualBalai.compact-mode tfoot td[data-col="mangsaCedera"],
       #jadualBalai.compact-mode tfoot td[data-col="jamOps"],
       #jadualBalai.compact-mode tfoot td[data-col="agensi"] {
         display: none !important;
@@ -1529,6 +1532,10 @@
                 </div>
               </div>
               <div class="filter-group">
+                <label><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="3" y1="10" x2="21" y2="10" /></svg>Tahun</label>
+                <div class="ms" data-key="tahun"></div>
+              </div>
+              <div class="filter-group">
                 <label><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /></svg>Day</label>
                 <div class="ms" data-key="hari"></div>
               </div>
@@ -1720,6 +1727,11 @@
                 <div class="stat-label"><svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><polyline points="16 11 18 13 22 9" /></svg>Mangsa Selamat</div>
                 <div class="stat-value" id="kpiMangsaSelamat">-</div>
                 <div class="stat-sub" id="kpiMangsaSelamatSub">-</div>
+              </div>
+              <div class="stat-card stat-warning">
+                <div class="stat-label"><svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>Mangsa Cedera</div>
+                <div class="stat-value" id="kpiMangsaCedera">-</div>
+                <div class="stat-sub" id="kpiMangsaCederaSub">-</div>
               </div>
               <div class="stat-card stat-danger">
                 <div class="stat-label"><svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="17" y1="8" x2="22" y2="13" /><line x1="22" y1="8" x2="17" y2="13" /></svg>Mangsa Meninggal</div>
@@ -2301,8 +2313,11 @@
     </a>
 
     <script>
-      const CSV_URL =
-        'https://docs.google.com/spreadsheets/d/e/2PACX-1vSJW-jSCCmeTK8V4j5SqWl9KZ7xOFjAwUmPV0fyWFsvOn-sXpkctFzO0TtfF8urbWV4ibLBUtBZg4pS/pub?output=csv';
+      // Sumber data mengikut tahun. Untuk tahun baharu, tambah satu baris di sini.
+      const CSV_SOURCES = [
+        { year: 2026, url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSJW-jSCCmeTK8V4j5SqWl9KZ7xOFjAwUmPV0fyWFsvOn-sXpkctFzO0TtfF8urbWV4ibLBUtBZg4pS/pub?output=csv' },
+        { year: 2027, url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ_bpXEbAxbCXIyns-p4X3Ko0GE6CqebLQu4ztEcfuvQXgEb9Wp7FHnYYoCulR7qEaznO81k40ltatF/pub?gid=0&single=true&output=csv' },
+      ];
       const MIN_YEAR = 2026;
       const MIN_DATE = new Date(MIN_YEAR, 0, 1);
       const MAX_YEAR = 2100;
@@ -2396,6 +2411,7 @@
         pctPenyelamatan:{ label: '% Penyelamatan', type: 'percent', default: false },
         mangsaSelamat:  { label: 'Mangsa Selamat', type: 'number', default: false },
         mangsaMati:     { label: 'Mangsa Mati', type: 'number', default: false },
+        mangsaCedera:   { label: 'Mangsa Cedera', type: 'number', default: false },
         jamOps:         { label: 'Jumlah Jam Ops (jj:mm:ss)', type: 'number', default: false, decimals: 1, time: 'hour' },
       };
 
@@ -3042,7 +3058,7 @@
         function updateBadge() {
           const badge = document.getElementById('filterCountBadge');
           if (!badge) return;
-          const keys = ['balai','zon','kategori','shif','daerah','monsun','katBalai','kpiRt','melibatkanMangsa','subKategori1','subKategori2','gambut','hari','jenis','tempohOperasi','statusOperasi','rangeRt1','rangeRt2'];
+          const keys = ['tahun','balai','zon','kategori','shif','daerah','monsun','katBalai','kpiRt','melibatkanMangsa','subKategori1','subKategori2','gambut','hari','jenis','tempohOperasi','statusOperasi','rangeRt1','rangeRt2'];
           let count = 0;
           keys.forEach((k) => { if (typeof MultiSelect !== 'undefined') count += MultiSelect.getSelected(k).length; });
           if (count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
@@ -3051,13 +3067,68 @@
         return { init, updateBadge };
       })();
 
+      // Susun semula 3 kolum mangsa kepada satu format: Mati | Cedera | Diselamatkan.
+      // 2026: Diselamatkan | Mati | Maut  ->  (Mati + Maut) | kosong | Diselamatkan
+      function normalizeMangsaCols(headers, rows) {
+        const find = (name) => {
+          const exact = headers.findIndex((h) => normHeader(h) === name);
+          return exact >= 0 ? exact : headers.findIndex((h) => name.split(' ').every((w) => normHeader(h).includes(w)));
+        };
+        const selamat = find('MANGSA DISELAMATKAN'), mati = find('MANGSA MATI');
+        const maut = find('MANGSA MAUT'), cedera = find('MANGSA CEDERA');
+        const third = maut >= 0 ? maut : cedera;
+        if (selamat < 0 || mati < 0 || third < 0) throw new Error('Kolum mangsa tidak dijumpai. Semak nama header.');
+        const pos = [selamat, mati, third].sort((a, b) => a - b);
+        const newHeaders = [...headers];
+        ['Mangsa Mati', 'Mangsa Cedera', 'Mangsa Diselamatkan'].forEach((name, i) => { newHeaders[pos[i]] = name; });
+        const newRows = rows.map((r) => {
+          const out = [...r];
+          let jumlahMati = clean(r[mati]);
+          if (maut >= 0 && (jumlahMati || clean(r[maut]))) jumlahMati = String(toNum(r[mati]) + toNum(r[maut]));
+          out[pos[0]] = jumlahMati;
+          out[pos[1]] = cedera >= 0 ? (r[cedera] || '') : '';
+          out[pos[2]] = r[selamat] || '';
+          return out;
+        });
+        return { headers: newHeaders, rows: newRows };
+      }
+
+      // Padankan kolum sheet lain kepada susunan header utama (ikut nama, jika tiada ikut kedudukan).
+      function alignRows(baseHeaders, headers, rows) {
+        const keys = (list) => { const seen = {}; return list.map((h) => { const n = normHeader(h); seen[n] = (seen[n] || 0) + 1; return n + '#' + seen[n]; }); };
+        const src = keys(headers), base = keys(baseHeaders);
+        const map = base.map((k, i) => { const j = src.indexOf(k); return j >= 0 ? j : (base.includes(src[i]) ? -1 : i); });
+        return rows.map((r) => map.map((j) => (j >= 0 ? r[j] || '' : '')));
+      }
+
+      async function fetchSource(src) {
+        const res = await fetch(src.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = parseCSV(await res.text());
+        if (!rows.length || rows[0].length < 10) throw new Error('Fail CSV tidak sah');
+        return { year: src.year, ...normalizeMangsaCols(rows[0], rows.slice(1)) };
+      }
+
       async function loadData() {
         try {
-          const res = await fetch(CSV_URL);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const text = await res.text();
-          const rows = parseCSV(text);
-          HEADERS = rows[0] || [];
+          const results = await Promise.allSettled(CSV_SOURCES.map(fetchSource));
+          const sheets = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+          const failed = CSV_SOURCES.filter((_, i) => results[i].status === 'rejected').map((s) => s.year);
+          if (!sheets.length) throw new Error(results[0].reason.message);
+          const base = sheets[sheets.length - 1];
+          HEADERS = base.headers;
+          const allRows = [];
+          sheets.forEach((sh) => {
+            const aligned = sh === base ? sh.rows : alignRows(base.headers, sh.headers, sh.rows);
+            aligned.forEach((r) => { r.sourceYear = sh.year; allRows.push(r); });
+          });
+          if (failed.length) {
+            const warn = document.createElement('div');
+            warn.className = 'error-box';
+            warn.style.marginBottom = '12px';
+            warn.textContent = `Data ${failed.join(', ')} gagal dimuatkan. Paparan ini tidak lengkap.`;
+            document.querySelector('#app .container').prepend(warn);
+          }
 
           COL = {
             BIL: findCol(['BIL'], 0),
@@ -3087,9 +3158,9 @@
             TARIKH_OPERASI_MULAI: findCol(['TARIKH OPERASI DIMULAKAN'], 37),
             GAMBUT: findCol(['KEBAKARAN TANAH GAMBUT'], 38),
             MASA_OPERASI_TAMAT: findCol(['MASA OPERASI DITAMATKAN', 'MASA TAMAT'], 39),
-            MANGSA_SELAMAT: findCol(['MANGSA DISELAMATKAN'], 47),
-            MANGSA_MATI: findCol(['MANGSA MATI'], 48),
-            MANGSA_MAUT: findCol(['MANGSA MAUT'], 49),
+            MANGSA_MATI: findColStrict(['MANGSA MATI']),
+            MANGSA_CEDERA: findColStrict(['MANGSA CEDERA']),
+            MANGSA_SELAMAT: findColStrict(['MANGSA DISELAMATKAN']),
             JAM_OPERASI: findCol(['JUMLAH JAM OPERASI'], 50),
             AGENSI_LUAR: findCol(['AGENSI LUAR'], 51),
             ZON: findCol(['ZON'], 52),
@@ -3128,7 +3199,7 @@
             MASA_A: 'masaTerima', MASA_LOOPING: 'masaLooping', MASA_BERLEPAS: 'masaBerlepas',
             MASA_F: 'masaTiba', MASA_OPERASI_MULAI: 'masaOperasiDimulakan',
             GAMBUT: 'gambut', MASA_OPERASI_TAMAT: 'masaTamat',
-            MANGSA_SELAMAT: 'mangsaSelamat', MANGSA_MATI: 'mangsaMati',
+            MANGSA_SELAMAT: 'mangsaSelamat', MANGSA_MATI: 'mangsaMati', MANGSA_CEDERA: 'mangsaCedera',
             JAM_OPERASI: 'jamOperasi', AGENSI_LUAR: 'agensiLuar',
             ZON: 'zon', DAERAH: 'daerah', STATUS_KPI_ACK: 'statusKpiAck',
             STATUS_KPI_ENR: 'statusKpiEnr', KAT_BALAI: 'katBalai',
@@ -3146,7 +3217,7 @@
             return { key: dataKey || `raw_${index}`, label: safeHeader, index: index };
           });
 
-          const dataRows = rows.slice(1).filter((r) => r.length > 6 && clean(r[COL.BALAI]));
+          const dataRows = allRows.filter((r) => r.length > 6 && clean(r[COL.BALAI]));
 
           RAW_DATA = dataRows.map((r) => {
             const tarikh = parseDate(r[COL.TARIKH]);
@@ -3157,7 +3228,8 @@
             const masihBeroperasi = tempohOperasi === 'MASIH BEROPERASI' || (!masaOperasiDimulakan && !tempohOperasi);
             const statusOperasi = masihBeroperasi ? 'MASIH BEROPERASI' : 'OPERASI TAMAT';
             return {
-              raw: r, bil: clean(r[COL.BIL]), tahun: clean(r[COL.TAHUN]),
+              raw: r, bil: clean(r[COL.BIL]),
+              tahun: tarikh ? String(tarikh.getFullYear()) : String(r.sourceYear),
               tarikh, tarikhStr: formatDate(tarikh),
               hari: clean(r[COL.HARI]) || '(TIADA)', bulan: clean(r[COL.BULAN]),
               balai: clean(r[COL.BALAI]) || '(TIADA)',
@@ -3171,7 +3243,9 @@
               jarak: toNum(r[COL.JARAK]), hotspot: clean(r[COL.HOTSPOT]),
               shif: clean(r[COL.SHIF]) || '(TIADA)', monsun: clean(r[COL.MONSUN]) || '(TIADA)',
               mangsaSelamat: toNum(r[COL.MANGSA_SELAMAT]),
-              mangsaMati: toNum(r[COL.MANGSA_MATI]) + toNum(r[COL.MANGSA_MAUT]),
+              mangsaMati: toNum(r[COL.MANGSA_MATI]),
+              // null = tiada data (sheet 2026 tiada kolum cedera)
+              mangsaCedera: r.sourceYear >= 2027 ? toNum(r[COL.MANGSA_CEDERA]) : null,
               rt: rtValue,
               zon: clean(r[COL.ZON]) || '(TIADA)',
               daerah: clean(r[COL.DAERAH]) || '(TIADA)',
@@ -3230,7 +3304,7 @@
           document.getElementById('app').style.display = 'block';
         } catch (err) {
           console.error('Ralat:', err);
-          document.getElementById('loading').innerHTML = `<div class="error-box"><strong>Gagal memuatkan data</strong><p style="margin-top:8px">${err.message}</p><code>${CSV_URL}</code></div>`;
+          document.getElementById('loading').innerHTML = `<div class="error-box"><strong>Gagal memuatkan data</strong><p style="margin-top:8px">${err.message}</p><code>Semak pautan CSV dalam CSV_SOURCES</code></div>`;
         }
       }
 
@@ -3386,6 +3460,7 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeColFilter(); });
 
       function populateFilters() {
+        MultiSelect.create('tahun', document.querySelector('.ms[data-key="tahun"]'), { items: uniq([...CSV_SOURCES.map((s) => String(s.year)), ...RAW_DATA.map((d) => d.tahun)]), onChange: applyFilter });
         MultiSelect.create('balai', document.querySelector('.ms[data-key="balai"]'), { items: uniq(RAW_DATA.map((d) => d.balai)), onChange: applyFilter });
         MultiSelect.create('zon', document.querySelector('.ms[data-key="zon"]'), { items: uniq(RAW_DATA.map((d) => d.zon)), onChange: applyFilter });
         MultiSelect.create('kategori', document.querySelector('.ms[data-key="kategori"]'), { items: uniq(RAW_DATA.map((d) => d.kategori)), onChange: applyFilter });
@@ -3535,6 +3610,7 @@
 
       function applyFilter() {
         const { from, to } = DateRangePicker.getRange();
+        const tahunSel = MultiSelect.getSelected('tahun');
         const balaiSel = MultiSelect.getSelected('balai');
         const zonSel = MultiSelect.getSelected('zon');
         const kategoriSel = MultiSelect.getSelected('kategori');
@@ -3560,6 +3636,7 @@
         FILTERED = RAW_DATA.filter((d) => {
           if (fromD && (!d.tarikh || d.tarikh < fromD)) return false;
           if (toD && (!d.tarikh || d.tarikh > toD)) return false;
+          if (!matchMulti(d.tahun, tahunSel)) return false;
           if (!matchMulti(d.balai, balaiSel)) return false;
           if (!matchMulti(d.zon, zonSel)) return false;
           if (!matchMulti(d.kategori, kategoriSel)) return false;
@@ -3813,7 +3890,10 @@
         const avgRT = rtList.length ? fmtHMS(rtList.reduce((a, b) => a + b, 0) / rtList.length) : '-';
         const mangsaSelamat = FILTERED.reduce((a, d) => a + d.mangsaSelamat, 0);
         const mangsaMeninggal = FILTERED.reduce((a, d) => a + d.mangsaMati, 0);
-        const mangsaTotal = mangsaSelamat + mangsaMeninggal;
+        const adaCedera = FILTERED.filter((d) => d.mangsaCedera != null);
+        const mangsaCedera = adaCedera.reduce((a, d) => a + d.mangsaCedera, 0);
+        const tanpaCedera = total - adaCedera.length;
+        const mangsaTotal = mangsaSelamat + mangsaMeninggal + mangsaCedera;
         const totalJam = FILTERED.reduce((a, d) => a + d.jamOperasi, 0);
         const gambut = FILTERED.filter((d) => d.gambut === 'YA').length;
         const jarakList = FILTERED.map((d) => d.jarak).filter((v) => v > 0);
@@ -3834,7 +3914,9 @@
         set('kpiRt10', pct(rt10Achieved, total));
         set('kpiRt10Sub', `${rt10Achieved} / ${total} tercapai`);
         set('kpiMangsa', mangsaTotal.toLocaleString());
-        set('kpiMangsaSub', `${mangsaSelamat} selamat • ${mangsaMeninggal} mati`);
+        set('kpiMangsaSub', `${mangsaSelamat} selamat • ${adaCedera.length ? mangsaCedera : '—'} cedera • ${mangsaMeninggal} mati`);
+        set('kpiMangsaCedera', adaCedera.length ? mangsaCedera.toLocaleString() : '—');
+        set('kpiMangsaCederaSub', !adaCedera.length ? 'tiada data (bermula 2027)' : tanpaCedera ? 'data 2027 sahaja' : pct(mangsaCedera, mangsaTotal || 1));
         set('kpiMangsaSelamat', mangsaSelamat.toLocaleString());
         set('kpiMangsaSelamatSub', pct(mangsaSelamat, mangsaTotal || 1));
         set('kpiMangsaMeninggal', mangsaMeninggal.toLocaleString());
@@ -4215,6 +4297,16 @@
           if (idx >= 0) return idx;
           return -1;
         }
+        const years = yearsInView();
+        if (years.length > 1) {
+          const labels = [], values = [];
+          years.forEach((y) => bulanShort.forEach((b, m) => {
+            const c = FILTERED.filter((d) => d.tarikh && d.tarikh.getFullYear() === y && d.tarikh.getMonth() === m).length;
+            if (c > 0) { labels.push(`${b} ${y}`); values.push(c); }
+          }));
+          const series = years.map((y) => ({ year: y, values: bulanShort.map((_, m) => FILTERED.filter((d) => d.tarikh && d.tarikh.getFullYear() === y && d.tarikh.getMonth() === m).length) }));
+          return { labels, values, rawLabels: labels, months: bulanShort, series };
+        }
         const counts = new Array(12).fill(0);
         let hasAny = false;
         FILTERED.forEach((d) => { const m = getMonthIndex(d); if (m >= 0 && m <= 11) { counts[m]++; hasAny = true; } });
@@ -4223,6 +4315,8 @@
         counts.forEach((c, i) => { if (c > 0) { labels.push(bulanShort[i]); values.push(c); rawLabels.push(bulanOrder[i]); } });
         return { labels, values, rawLabels };
       }
+
+      function yearsInView() { return [...new Set(FILTERED.filter((d) => d.tarikh).map((d) => d.tarikh.getFullYear()))].sort(); }
 
       function getKpiData() {
         const ackY = FILTERED.filter((d) => d.statusKpiAck === 'TERCAPAI').length;
@@ -4385,6 +4479,7 @@
 
       const DYN_FIELDS = {
         tarikh:            { kind: 'dim', label: 'Tarikh', get: (d) => d.tarikhStr },
+        tahun:             { kind: 'dim', label: 'Tahun', get: (d) => d.tahun },
         bulan:             { kind: 'dim', label: 'Bulan', get: (d) => d.bulan || '(TIADA)' },
         hari:              { kind: 'dim', label: 'Day', get: (d) => d.hari || '(TIADA)' },
         balai:             { kind: 'dim', label: 'Balai', get: (d) => d.balai },
@@ -4412,6 +4507,7 @@
         sumJarak:          { kind: 'metric', label: 'Jumlah Jarak (km)', agg: 'sum', field: 'jarak', decimals: 1 },
         sumMangsaSelamat:  { kind: 'metric', label: 'Mangsa Selamat', agg: 'sum', field: 'mangsaSelamat', decimals: 0 },
         sumMangsaMati:     { kind: 'metric', label: 'Mangsa Meninggal', agg: 'sum', field: 'mangsaMati', decimals: 0 },
+        sumMangsaCedera:   { kind: 'metric', label: 'Mangsa Cedera', agg: 'sumNullable', field: 'mangsaCedera', decimals: 0 },
         sumMangsa:         { kind: 'metric', label: 'Jumlah Mangsa', agg: 'sumMangsa', decimals: 0 },
         sumJamOps:         { kind: 'metric', label: 'Jumlah Jam Operasi (jj:mm:ss)', agg: 'sum', field: 'jamOperasi', decimals: 0, time: 'hour' },
         
@@ -4426,7 +4522,7 @@
         countKebakaran:    { kind: 'metric', label: 'Bilangan Kebakaran', agg: 'countFn', fn: (d) => isKebakaran(d.kategori), decimals: 0 },
         countPenyelamatan: { kind: 'metric', label: 'Bilangan Penyelamatan', agg: 'countFn', fn: (d) => isPenyelamatan(d), decimals: 0 },
         countGambut:       { kind: 'metric', label: 'Bilangan Kes Gambut', agg: 'countFn', fn: (d) => d.gambut === 'YA', decimals: 0 },
-        countAdaMangsa:    { kind: 'metric', label: 'Kes Ada Mangsa', agg: 'countFn', fn: (d) => (d.mangsaSelamat + d.mangsaMati) > 0, decimals: 0 },
+        countAdaMangsa:    { kind: 'metric', label: 'Kes Ada Mangsa', agg: 'countFn', fn: (d) => (d.mangsaSelamat + d.mangsaMati + (d.mangsaCedera || 0)) > 0, decimals: 0 },
       };
 
       function computeMetricValue(metric, rows) {
@@ -4437,7 +4533,8 @@
             const vals = rows.map((r) => Number(r[metric.field])).filter((v) => Number.isFinite(v) && v > 0);
             return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
           }
-          case 'sumMangsa': return rows.reduce((a, r) => a + (r.mangsaSelamat || 0) + (r.mangsaMati || 0), 0);
+          case 'sumNullable': { const has = rows.filter((r) => r[metric.field] != null); return has.length ? has.reduce((a, r) => a + r[metric.field], 0) : null; }
+          case 'sumMangsa': return rows.reduce((a, r) => a + (r.mangsaSelamat || 0) + (r.mangsaMati || 0) + (r.mangsaCedera || 0), 0);
           case 'pctStatus': {
             const tot = rows.length;
             const y = rows.filter((r) => r[metric.field] === 'TERCAPAI').length;
@@ -4510,10 +4607,10 @@
           metric2 = y2;
           decimals2 = y2.time ? 4 : (y2.decimals || 0);
           
-          values2 = sliced.map((e) => +computeMetricValue(y2, groups[e.label]).toFixed(decimals2));
+          values2 = sliced.map((e) => { const v = computeMetricValue(y2, groups[e.label]); return v == null ? null : +v.toFixed(decimals2); });
         }
 
-        return { mode: 'standard', labels: sliced.map((e) => e.label), values: sliced.map((e) => +e.value.toFixed(dec)), decimals: dec, metric, dim, swapped, metric2, values2, decimals2 };
+        return { mode: 'standard', labels: sliced.map((e) => e.label), values: sliced.map((e) => (e.value == null ? null : +e.value.toFixed(dec))), decimals: dec, metric, dim, swapped, metric2, values2, decimals2 };
       }
 
       function updateTopNOptions() {
@@ -4533,7 +4630,7 @@
             balai: 'Balai', zon: 'Zon', daerah: 'Daerah', kategori: 'Kategori',
             subKategori1: 'Sub Kat 1', subKategori2: 'Sub Kat 2', jenis: 'Jenis',
             shif: 'Shif', monsun: 'Monsun', katBalai: 'Kat Balai', hari: 'Day',
-            bulan: 'Bulan', tarikh: 'Tarikh', gambut: 'Gambut', kesTidakRt: 'Kes Dikira RT',
+            bulan: 'Bulan', tahun: 'Tahun', tarikh: 'Tarikh', gambut: 'Gambut', kesTidakRt: 'Kes Dikira RT',
             melibatkanMangsa: 'Mangsa', tempohOperasi: 'Tempoh Ops', statusOperasi: 'Status Ops',
             rangeRt1: 'Range BF', rangeRt2: 'Range BG', statusKpiRt10: 'Status KPI',
           };
@@ -4808,6 +4905,8 @@
 
       function getBalaiMetrics(groupByField = 'balai') {
         const map = {};
+        const years = yearsInView();
+        const sparkLen = 12 * Math.max(years.length, 1);
         FILTERED.forEach((d) => {
           const key = d[groupByField] || '(TIADA)';
           if (!map[key]) map[key] = {
@@ -4819,9 +4918,9 @@
             gambut: 0, rtSum: 0, rtCount: 0, rtValues: [],
             jarakSum: 0, jarakCount: 0,
             kpiEnrY: 0, kpiEnrN: 0, kpiRt10Y: 0, kpiRt10N: 0,
-            mangsaSelamat: 0, mangsaMati: 0, jamOps: 0,
+            mangsaSelamat: 0, mangsaMati: 0, mangsaCedera: null, jamOps: 0,
             daysSet: new Set(), jenisSet: new Set(),
-            bulanCount: new Array(12).fill(0),
+            bulanCount: new Array(sparkLen).fill(0),
           };
           const m = map[key];
           m.total++;
@@ -4837,10 +4936,11 @@
           if (d.statusKpiRt10 === 'TERCAPAI') m.kpiRt10Y++; else if (d.statusKpiRt10 === 'TIDAK TERCAPAI') m.kpiRt10N++;
           m.mangsaSelamat += d.mangsaSelamat;
           m.mangsaMati += d.mangsaMati;
+          if (d.mangsaCedera != null) m.mangsaCedera = (m.mangsaCedera || 0) + d.mangsaCedera;
           m.jamOps += d.jamOperasi;
           if (d.tarikh) m.daysSet.add(d.tarikh.toDateString());
           if (d.jenis && d.jenis !== '(TIADA)') m.jenisSet.add(d.jenis);
-          if (d.tarikh && !isNaN(d.tarikh.getTime())) m.bulanCount[d.tarikh.getMonth()]++;
+          if (d.tarikh && !isNaN(d.tarikh.getTime())) m.bulanCount[years.indexOf(d.tarikh.getFullYear()) * 12 + d.tarikh.getMonth()]++;
         });
         return Object.values(map).map((m) => {
           const denEnr = m.kpiEnrY + m.kpiEnrN, denRT = m.kpiRt10Y + m.kpiRt10N;
@@ -4888,7 +4988,7 @@
             kpiRT10: kpiRT10Pct,
             pctKebakaran: m.total ? (m.kebakaran / m.total) * 100 : 0,
             pctPenyelamatan: m.total ? (m.penyelamatan / m.total) * 100 : 0,
-            mangsaSelamat: m.mangsaSelamat, mangsaMati: m.mangsaMati,
+            mangsaSelamat: m.mangsaSelamat, mangsaMati: m.mangsaMati, mangsaCedera: m.mangsaCedera,
             jamOps: m.jamOps, sparkline: m.bulanCount,
             tier: tier,
           };
@@ -4985,10 +5085,11 @@
               if (totalWeight === 0) { sub[k] = 0; return; }
               const sum = list.reduce((a, r) => a + (r[k] || 0) * (r.total || 0), 0);
               sub[k] = sum / totalWeight;
-            } else { sub[k] = list.reduce((a, r) => a + (r[k] || 0), 0); }
+            } else if (k === 'mangsaCedera' && list.every((r) => r[k] == null)) { sub[k] = null; }
+            else { sub[k] = list.reduce((a, r) => a + (r[k] || 0), 0); }
           });
           sub.total = list.reduce((a, r) => a + (r.total || 0), 0);
-          sub.sparkline = list.reduce((acc, r) => { r.sparkline.forEach((v, i) => acc[i] = (acc[i] || 0) + v); return acc; }, new Array(12).fill(0));
+          sub.sparkline = list.reduce((acc, r) => { r.sparkline.forEach((v, i) => acc[i] = (acc[i] || 0) + v); return acc; }, []);
           out[zon] = sub;
         });
         return out;
@@ -5021,6 +5122,7 @@
         sorted.forEach((r, i) => {
           const cells = [i + 1, r.zon || '', r.balai || '', ...selectedMetrics.map((k) => {
             const v = r[k];
+            if (k === 'mangsaCedera' && v == null) return '—';
             if (TABLE_METRICS[k].type === 'tier') return String(v || '-');
             if (TABLE_METRICS[k].type === 'percent') return v ? v.toFixed(1) : '0';
             if (TABLE_METRICS[k].time) return fmtMetricVal(k, v);
@@ -5031,7 +5133,9 @@
         });
         const totals = ['JUMLAH', '', `${sorted.length} unit`];
         selectedMetrics.forEach((k) => {
-          if (TABLE_METRICS[k].type === 'tier') {
+          if (k === 'mangsaCedera' && rows.every((r) => r[k] == null)) {
+            totals.push('—');
+          } else if (TABLE_METRICS[k].type === 'tier') {
             totals.push('');
           } else if (TABLE_METRICS[k].type === 'percent') {
             const w = rows.reduce((a, r) => a + (r.total || 0), 0);
@@ -5092,14 +5196,15 @@
         let baseHeaders;
         if (jadualView === 'balai') baseHeaders = ['Zon', 'Balai', ...selectedMetrics.map((k) => TABLE_METRICS[k].label)];
         else baseHeaders = [groupLabel, ...selectedMetrics.map((k) => TABLE_METRICS[k].label)];
-        const headers = ['#', ...baseHeaders, 'Trend 12 Bulan'];
+        const trendHead = yearsInView().length > 1 ? 'Trend Bulanan' : 'Trend 12 Bulan';
+        const headers = ['#', ...baseHeaders, trendHead];
         thead.innerHTML = headers.map((h, i) => {
           let sortKey = null;
           if (i === 0) sortKey = 'rank';
           else if (h === 'Zon') sortKey = 'zon';
           else if (h === 'Balai') sortKey = 'balai';
           else if (h === groupLabel) sortKey = jadualView;
-          else if (h === 'Trend 12 Bulan') sortKey = 'sparkline';
+          else if (h === trendHead) sortKey = 'sparkline';
           else sortKey = selectedMetrics[i - 3 + (jadualView === 'balai' ? 0 : 1)];
           const sortable = sortKey && sortKey !== 'rank' && sortKey !== 'sparkline';
           const isAsc = jadualSort.col === sortKey && jadualSort.dir === 'asc';
@@ -5163,6 +5268,7 @@
             const rankContent = badgeType ? `<span class="${rankClass}" title="Top 3 KPI RT">${rank}</span>` : rank;
             const cells = selectedMetrics.map((k) => {
               const m = TABLE_METRICS[k], v = r[k];
+              if (k === 'mangsaCedera' && v == null) return `<td class="num" data-col="${k}">—</td>`;
               if (m.type === 'tier') {
                 const tierVal = String(v || '-');
                 return `<td class="num" data-col="${k}"><span class="tier-badge tier-${tierVal}">${tierVal}</span></td>`;
@@ -5193,6 +5299,7 @@
           if (sub) {
             const subCells = selectedMetrics.map((k) => {
               const m = TABLE_METRICS[k], v = sub[k] || 0;
+              if (k === 'mangsaCedera' && sub[k] == null) return `<td class="num" data-col="${k}">—</td>`;
               if (m.type === 'tier') return `<td class="num" data-col="${k}">—</td>`;
               if (k === 'avgRT' || k === 'medianRT' || k === 'minRT' || k === 'maxRT' || k === 'p95RT') {
                 const cls = v <= 10 ? 'good' : v <= 15 ? 'mid' : 'bad';
@@ -5234,10 +5341,12 @@
           if (m.type === 'percent') {
             const totalWeight = rows.reduce((a, r) => a + (r.total || 0), 0);
             totals[k] = totalWeight ? rows.reduce((a, r) => a + (r[k] || 0) * (r.total || 0), 0) / totalWeight : 0;
-          } else { totals[k] = rows.reduce((a, r) => a + (r[k] || 0), 0); }
+          } else if (k === 'mangsaCedera' && rows.every((r) => r[k] == null)) { totals[k] = null; }
+          else { totals[k] = rows.reduce((a, r) => a + (r[k] || 0), 0); }
         });
         const footCells = selectedMetrics.map((k) => {
           const m = TABLE_METRICS[k], v = totals[k] || 0;
+          if (k === 'mangsaCedera' && totals[k] == null) return `<td class="num" data-col="${k}">—</td>`;
           if (m.type === 'tier') return `<td class="num" data-col="${k}">—</td>`;
           if (k === 'avgRT' || k === 'medianRT' || k === 'minRT' || k === 'maxRT' || k === 'p95RT') {
             const cls = v <= 10 ? 'good' : v <= 15 ? 'mid' : 'bad';
@@ -5339,7 +5448,16 @@
       }
 
       function renderTrend(chartId, type, showNumbers, canvas, transposed) {
-        const { labels, values } = getTrendData();
+        const { labels, values, months, series } = getTrendData();
+        // Lebih daripada satu tahun: satu siri bagi setiap tahun untuk perbandingan
+        if (series && ['bar', 'barH', 'line', 'histogram', 'mixed', 'stacked'].includes(type)) {
+          canvas.style.display = '';
+          const isLine = type === 'line';
+          // Bulan yang belum ada data dalam sesuatu tahun dibiarkan kosong (bukan 0)
+          const datasets = series.map((s, i) => ({ type: isLine ? 'line' : 'bar', label: String(s.year), data: s.values.map((v) => v || null), backgroundColor: hexToRgba(PALETTE[i % PALETTE.length], isLine ? 0.15 : 0.8), borderColor: PALETTE[i % PALETTE.length], borderWidth: 2, borderRadius: 4, tension: 0.35 }));
+          const isStacked = type === 'stacked';
+          return newChart(chartId, canvas, { type: 'bar', noTotal: !isStacked, data: { labels: months, datasets }, options: makeOpts({ indexAxis: (type === 'barH') !== !!transposed ? 'y' : 'x', plugins: { legend: { display: true } }, scales: { x: { stacked: isStacked, beginAtZero: true }, y: { stacked: isStacked, beginAtZero: true } } }) }, showNumbers);
+        }
         if (!labels.length) {
           canvas.style.display = 'none';
           const wrap = canvas.parentElement;
@@ -5734,6 +5852,7 @@ return CHARTS[chartId];
           'filter.clickStart': 'Klik tarikh mula', 'filter.chooseEnd': '→ pilih tarikh akhir',
           'filter.clearShort': 'Kosongkan',
           'filter.dateRange': 'Julat Tarikh',
+          'filter.tahun': 'Tahun', 'kpi.mangsaCedera': 'Mangsa Cedera',
           'filter.day': 'Hari', 'filter.balai': 'Balai', 'filter.zon': 'Zon',
           'filter.daerah': 'Daerah', 'filter.kategori': 'Kategori',
           'filter.subKat1': 'Sub Kategori 1', 'filter.subKat2': 'Sub Kategori 2',
@@ -5893,6 +6012,7 @@ return CHARTS[chartId];
           'filter.clickStart': 'Click start date', 'filter.chooseEnd': '→ choose end date',
           'filter.clearShort': 'Clear',
           'filter.dateRange': 'Date Range',
+          'filter.tahun': 'Year', 'kpi.mangsaCedera': 'Victims Injured',
           'filter.day': 'Day', 'filter.balai': 'Station', 'filter.zon': 'Zone',
           'filter.daerah': 'District', 'filter.kategori': 'Category',
           'filter.subKat1': 'Sub Category 1', 'filter.subKat2': 'Sub Category 2',
@@ -6048,6 +6168,8 @@ return CHARTS[chartId];
 
       const STATIC_TEXT_MAP = {
         'Julat Tarikh': 'filter.dateRange',
+        'Tahun': 'filter.tahun', 'Year': 'filter.tahun',
+        'Mangsa Cedera': 'kpi.mangsaCedera', 'Victims Injured': 'kpi.mangsaCedera',
         'Day': 'filter.day', 'Hari': 'filter.day',
         'Balai': 'filter.balai', 'Zon': 'filter.zon',
         'Daerah': 'filter.daerah', 'Kategori': 'filter.kategori',
